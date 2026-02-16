@@ -1,1140 +1,951 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#0a0a14">
-<meta name="description" content="퍼스널 트레이닝 전용 운동 영상 플랫폼">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="FitStream Pro">
-<title>FitStream Pro — 퍼스널 트레이닝</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
-
-:root {
-  --bg-primary: #0a0a14;
-  --bg-secondary: #0f0f1e;
-  --bg-tertiary: #141428;
-  --surface: rgba(255,255,255,0.03);
-  --surface-hover: rgba(255,255,255,0.06);
-  --border: rgba(255,255,255,0.08);
-  --border-bright: rgba(255,255,255,0.15);
-  --text-primary: #e8e8f0;
-  --text-secondary: #9898b0;
-  --text-tertiary: #5a5a6e;
-  --accent-primary: #FF3366;
-  --accent-secondary: #7C3AED;
-  --accent-tertiary: #06D6A0;
-  --accent-warning: #FFB800;
-  --gradient-1: linear-gradient(135deg, #FF3366 0%, #7C3AED 100%);
-  --gradient-2: linear-gradient(135deg, #06D6A0 0%, #00B4D8 100%);
-  --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
-  --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
-  --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
-  --glow-primary: 0 0 20px rgba(255,51,102,0.4);
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-}
-
-* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; overflow: hidden; background: var(--bg-primary); }
-body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text-primary); display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; position: relative; }
-
-/* Header */
-.app-header { position: sticky; top: 0; z-index: 100; background: rgba(10,10,20,0.8); backdrop-filter: blur(24px) saturate(180%); border-bottom: 1px solid var(--border); padding: 14px 20px; }
-.header-content { display: flex; align-items: center; justify-content: space-between; }
-.header-logo { display: flex; align-items: center; gap: 12px; }
-.logo-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--gradient-1); display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: var(--glow-primary); }
-.logo-text { display: flex; flex-direction: column; }
-.logo-title { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.5px; background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.logo-subtitle { font-size: 10px; color: var(--text-tertiary); letter-spacing: 2px; text-transform: uppercase; font-weight: 600; }
-.mode-badge { padding: 6px 12px; background: var(--gradient-2); border-radius: 20px; font-size: 11px; font-weight: 700; color: white; letter-spacing: 0.5px; }
-
-/* Content */
-.page-content { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 80px; }
-.page-content::-webkit-scrollbar { width: 4px; }
-.page-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
-.page { display: none; padding: 20px; }
-.page.active { display: block; animation: fadeIn 0.3s ease; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-/* Section Headers */
-.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.section-title { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
-.section-action { font-size: 12px; color: var(--accent-primary); cursor: pointer; font-weight: 600; transition: opacity 0.2s; }
-.section-action:hover { opacity: 0.8; }
-
-/* Category Pills */
-.category-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 20px; -webkit-overflow-scrolling: touch; }
-.category-scroll::-webkit-scrollbar { display: none; }
-.category-pill { flex-shrink: 0; padding: 8px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
-.category-pill:hover { border-color: var(--border-bright); background: var(--surface-hover); }
-.category-pill.active { background: var(--gradient-1); border-color: transparent; color: white; box-shadow: var(--glow-primary); }
-
-/* Video Grid */
-.video-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 24px; }
-.video-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; }
-.video-card:hover { transform: translateY(-4px); border-color: var(--border-bright); box-shadow: var(--shadow-lg); }
-.video-thumbnail { width: 100%; height: 120px; background: linear-gradient(135deg, #1a1a2e 0%, #2a2a3e 100%); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-.video-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
-.video-thumbnail-icon { font-size: 48px; opacity: 0.6; }
-.video-duration { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; font-family: 'Space Grotesk', sans-serif; }
-.video-play-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; color: white; opacity: 0; transition: opacity 0.3s; box-shadow: var(--shadow-lg); }
-.video-card:hover .video-play-overlay { opacity: 1; }
-.video-info { padding: 12px; }
-.video-category { display: inline-block; font-size: 9px; color: var(--accent-primary); background: rgba(255,51,102,0.1); border: 1px solid rgba(255,51,102,0.2); padding: 3px 8px; border-radius: 12px; margin-bottom: 8px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
-.video-title { font-size: 13px; font-weight: 700; margin-bottom: 6px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-
-/* Empty State */
-.empty-state { text-align: center; padding: 60px 20px; }
-.empty-state-icon { font-size: 64px; margin-bottom: 20px; opacity: 0.3; }
-.empty-state-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-.empty-state-text { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
-
-/* Upload Button */
-.upload-btn { width: 100%; padding: 16px; background: var(--gradient-2); border: none; border-radius: var(--radius-md); color: white; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.3s; box-shadow: var(--shadow-md); margin-bottom: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Inter', sans-serif; }
-.upload-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
-
-/* Modal */
-.modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
-.modal.active { display: flex; animation: modalFade 0.3s ease; }
-@keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
-.modal-content { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; max-width: 400px; width: 100%; max-height: 80vh; overflow-y: auto; animation: modalSlide 0.3s ease; }
-@keyframes modalSlide { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-.modal-title { font-size: 20px; font-weight: 700; }
-.modal-close { width: 32px; height: 32px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; transition: all 0.2s; }
-.modal-close:hover { background: var(--surface-hover); }
-.form-group { margin-bottom: 16px; }
-.form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
-.form-input, .form-select { width: 100%; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px; font-family: 'Inter', sans-serif; transition: all 0.2s; }
-.form-input:focus, .form-select:focus { outline: none; border-color: var(--accent-primary); background: var(--surface-hover); }
-.file-input-wrapper { position: relative; width: 100%; height: 150px; border: 2px dashed var(--border); border-radius: var(--radius-md); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; background: var(--surface); }
-.file-input-wrapper:hover { border-color: var(--accent-primary); background: var(--surface-hover); }
-.file-input-wrapper input { position: absolute; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.file-input-icon { font-size: 48px; margin-bottom: 12px; }
-.file-input-text { font-size: 14px; color: var(--text-secondary); text-align: center; }
-.file-input-hint { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
-.modal-footer { display: flex; gap: 10px; }
-.modal-btn { flex: 1; padding: 12px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; border: none; font-family: 'Inter', sans-serif; }
-.modal-btn-primary { background: var(--gradient-1); color: white; }
-.modal-btn-secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text-primary); }
-.modal-btn:hover { transform: translateY(-1px); }
-
-/* Player */
-.player-container { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 20px; }
-.player-video { width: 100%; aspect-ratio: 16 / 9; background: #000; position: relative; overflow: hidden; }
-.player-video video { width: 100%; height: 100%; object-fit: contain; }
-.video-controls-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); padding: 20px; display: flex; align-items: center; gap: 12px; opacity: 0; transition: opacity 0.3s; }
-.player-video:hover .video-controls-overlay { opacity: 1; }
-.play-pause-btn { width: 40px; height: 40px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; color: white; cursor: pointer; border: none; flex-shrink: 0; }
-.video-progress { flex: 1; height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; overflow: hidden; cursor: pointer; position: relative; }
-.video-progress-bar { height: 100%; background: var(--gradient-1); border-radius: 3px; transition: width 0.1s; }
-.video-time { font-size: 12px; font-weight: 700; font-family: 'Space Grotesk', sans-serif; color: white; flex-shrink: 0; }
-.player-controls { padding: 20px; background: var(--bg-tertiary); border-top: 1px solid var(--border); }
-.player-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; line-height: 1.4; }
-.player-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 12px; color: var(--text-secondary); }
-.player-meta-item { display: flex; align-items: center; gap: 4px; }
-
-/* Timer & Set Counter */
-.workout-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
-.tool-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; text-align: center; }
-.tool-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
-.tool-value { font-size: 36px; font-weight: 800; font-family: 'Space Grotesk', sans-serif; margin-bottom: 12px; background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.tool-btn { width: 100%; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif; }
-.tool-btn:hover { background: var(--surface-hover); border-color: var(--border-bright); }
-.tool-btn.primary { background: var(--gradient-1); border: none; color: white; }
-
-/* Bottom Nav */
-.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; height: 70px; background: rgba(10,10,20,0.95); backdrop-filter: blur(24px) saturate(180%); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-around; padding: 0 20px; z-index: 200; }
-.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 8px 0; transition: all 0.2s; position: relative; }
-.nav-icon { font-size: 22px; opacity: 0.4; transition: all 0.3s; }
-.nav-label { font-size: 10px; color: var(--text-tertiary); font-weight: 600; letter-spacing: 0.5px; transition: all 0.3s; }
-.nav-item.active .nav-icon { opacity: 1; filter: drop-shadow(0 0 8px var(--accent-primary)); transform: translateY(-2px); }
-.nav-item.active .nav-label { color: var(--accent-primary); }
-.nav-item::before { content: ''; position: absolute; top: -1px; left: 50%; transform: translateX(-50%); width: 30px; height: 2px; background: var(--gradient-1); opacity: 0; transition: opacity 0.3s; }
-.nav-item.active::before { opacity: 1; }
-
-/* Toast */
-.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(100px); background: rgba(20,20,40,0.95); backdrop-filter: blur(16px); border: 1px solid var(--border-bright); border-radius: var(--radius-md); padding: 14px 24px; font-size: 13px; font-weight: 600; color: var(--text-primary); z-index: 2000; opacity: 0; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: var(--shadow-lg); max-width: 90%; text-align: center; }
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-@media (max-width: 380px) {
-  .video-grid { grid-template-columns: 1fr; }
-  .workout-tools { grid-template-columns: 1fr; }
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
+  <meta name="theme-color" content="#0a0a14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="FitStream Pro" />
+  <title>FitStream Pro 3.1 — 완전 잠금 + Supabase + R2(+Workers)</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <style>
+    :root{--bg:#0a0a14;--bg2:#0f0f1e;--card:rgba(255,255,255,0.03);--line:rgba(255,255,255,0.10);
+      --muted:#9898b0;--text:#e8e8f0;--a1:#FF3366;--a2:#7C3AED;--good:#06D6A0;--warn:#F59E0B;--bad:#EF4444;
+      --shadow:0 20px 60px rgba(0,0,0,0.45);}
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body{height:100%;background:linear-gradient(180deg,#050814,var(--bg));color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body{display:flex;flex-direction:column;max-width:460px;margin:0 auto;overflow:hidden}
+    .topbar{position:sticky;top:0;z-index:100;background:rgba(10,10,20,0.95);backdrop-filter:blur(20px);
+      border-bottom:1px solid var(--line);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--a1),var(--a2));
+      display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:var(--shadow)}
+    .titlebox{display:flex;flex-direction:column;line-height:1.1}
+    .appname{font-size:15px;font-weight:900;background:linear-gradient(135deg,var(--a1),var(--a2));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .subtitle{font-size:11px;color:var(--muted);font-weight:700}
+    .badge{padding:6px 10px;border-radius:999px;font-size:11px;font-weight:900;color:white;
+      background:linear-gradient(135deg,var(--good),#00B4D8);box-shadow:0 10px 30px rgba(6,214,160,0.25);white-space:nowrap;}
+    .content{flex:1;overflow:auto;padding:16px 16px 90px}
+    .content::-webkit-scrollbar{width:0}
+    .panel{background:var(--card);border:1px solid rgba(255,255,255,0.08);border-radius:16px;overflow:hidden;
+      box-shadow:0 14px 40px rgba(0,0,0,0.35);margin-bottom:14px;}
+    .panel .head{padding:14px 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+      border-bottom:1px solid rgba(255,255,255,0.06);}
+    .panel .head h2{font-size:14px;font-weight:900}
+    .panel .head .hint{font-size:11px;color:var(--muted);font-weight:700}
+    .panel .body{padding:14px}
+    .btn{border:0;cursor:pointer;border-radius:12px;padding:12px 14px;font-weight:900;font-size:13px;color:white;
+      background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 12px 36px rgba(124,58,237,0.18);
+      display:flex;align-items:center;justify-content:center;gap:8px;}
+    .btn:active{transform:scale(0.985)}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.12);box-shadow:none;color:var(--text)}
+    .btn.danger{background:linear-gradient(135deg,var(--bad),#f97316)}
+    .btn.small{padding:9px 10px;border-radius:10px;font-size:12px}
+    .btnbar{display:flex;gap:10px;flex-wrap:wrap}
+    .input,.select,.textarea{width:100%;padding:12px 12px;border-radius:12px;background:rgba(255,255,255,0.05);
+      border:1px solid rgba(255,255,255,0.12);color:var(--text);font-size:14px;font-weight:700;outline:none;}
+    .textarea{min-height:84px;resize:vertical}
+    .label{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+    .help{font-size:11px;color:var(--muted);line-height:1.5}
+    .tabs{display:flex;gap:8px;overflow:auto;padding-bottom:6px}
+    .tabs::-webkit-scrollbar{display:none}
+    .tab{flex:0 0 auto;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.12);
+      background:rgba(255,255,255,0.04);color:var(--muted);font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap;}
+    .tab.active{color:white;border-color:transparent;background:linear-gradient(135deg,var(--a1),var(--a2))}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .card{position:relative;overflow:hidden;cursor:pointer;border-radius:16px;border:1px solid rgba(255,255,255,0.10);
+      background:rgba(255,255,255,0.03);transition:transform .15s ease;}
+    .card:active{transform:scale(0.985)}
+    .thumb{height:120px;background:#111226;position:relative}
+    .thumb img{width:100%;height:100%;object-fit:cover;display:block;opacity:0.95}
+    .pill{position:absolute;top:8px;left:8px;padding:4px 8px;border-radius:10px;background:rgba(0,0,0,0.55);font-size:10px;font-weight:900}
+    .pill.src{left:auto;right:8px;background:rgba(0,0,0,0.65)}
+    .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+    .play span{width:50px;height:50px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+      background:rgba(255,51,102,0.9);box-shadow:0 18px 50px rgba(255,51,102,0.25);font-size:20px;font-weight:900}
+    .meta{padding:12px}
+    .cat{display:inline-flex;gap:6px;align-items:center;font-size:10px;font-weight:900;color:var(--a1);
+      background:rgba(255,51,102,0.10);border:1px solid rgba(255,51,102,0.18);padding:3px 8px;border-radius:999px;margin-bottom:7px}
+    .vtitle{font-size:13px;font-weight:900;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+    .playerWrap{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,0.10);background:#000;box-shadow:0 20px 60px rgba(0,0,0,0.45)}
+    video{width:100%;height:auto;aspect-ratio:16/9;display:block;background:#000}
+    .playerInfo{padding:14px;background:rgba(10,10,20,0.96);border-top:1px solid rgba(255,255,255,0.08)}
+    .playerTitle{font-size:16px;font-weight:1000;margin-bottom:6px}
+    .playerSub{font-size:12px;color:var(--muted);font-weight:800}
+    .progressLine{margin-top:10px;height:10px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden}
+    .progressLine>div{height:100%;width:0;background:linear-gradient(135deg,var(--a1),var(--a2))}
+    .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;height:72px;
+      background:rgba(10,10,20,0.95);backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,0.10);display:flex;z-index:200}
+    .navItem{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+    .navIcon{font-size:22px;opacity:0.45;transition:.2s}
+    .navLabel{font-size:10px;color:var(--muted);font-weight:900}
+    .navItem.active .navIcon{opacity:1}
+    .navItem.active .navLabel{color:var(--a1)}
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.78);
+      backdrop-filter:blur(10px);z-index:999;padding:16px}
+    .modal.show{display:flex}
+    .modalBox{width:100%;max-width:420px;max-height:82vh;overflow:auto;border-radius:18px;background:var(--bg2);
+      border:1px solid rgba(255,255,255,0.10);box-shadow:var(--shadow)}
+    .modalHead{padding:14px 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+      border-bottom:1px solid rgba(255,255,255,0.08);position:sticky;top:0;background:rgba(15,15,30,0.96);backdrop-filter:blur(10px)}
+    .modalHead .t{font-size:15px;font-weight:1000}
+    .x{width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);
+      cursor:pointer;color:var(--text);font-weight:1000}
+    .modalBody{padding:14px}
+    .modalFoot{padding:14px;border-top:1px solid rgba(255,255,255,0.08);display:flex;gap:10px;flex-wrap:wrap}
+    .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(14px);background:rgba(20,20,40,0.95);
+      backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.15);border-radius:14px;padding:12px 16px;font-size:13px;font-weight:900;
+      opacity:0;transition:.25s;z-index:2000;max-width:92%;text-align:center}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .divider{height:1px;background:rgba(255,255,255,0.08);margin:12px 0}
+    .warnbox{padding:12px;border-radius:12px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.22);
+      color:#ffd08a;font-weight:900;font-size:12px;line-height:1.45}
+    .empty{padding:34px 10px;text-align:center}
+    .empty .i{font-size:54px;opacity:.25;margin-bottom:10px}
+    .empty .t{font-size:16px;font-weight:1000;margin-bottom:6px}
+    .empty .d{font-size:12px;color:var(--muted);line-height:1.55;font-weight:700}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,0.08);font-size:12px}
+    th{color:var(--muted);text-align:left}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+    @media (max-width:390px){body{max-width:100%}.grid{grid-template-columns:1fr}.thumb{height:150px}}
+  </style>
 </head>
 <body>
 
+  <div id="loginScreen" style="position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9999">
+    <div style="width:100%;max-width:420px">
+      <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:18px">
+        <div class="logo" style="width:84px;height:84px;border-radius:22px;font-size:42px">💪</div>
+        <div style="margin-top:14px;text-align:center">
+          <div class="appname" style="font-size:28px;font-weight:1000">FitStream Pro 3.1</div>
+          <div class="subtitle" style="margin-top:6px;font-size:13px">완전 잠금 + Supabase + R2(+Workers) 옵션</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h2>로그인</h2><div class="hint">코드 없으면 사용 불가</div></div>
+        <div class="body">
+          <div class="label">닉네임</div>
+          <input id="nick" class="input" placeholder="예: 철수 / wowfit_cheon" />
+          <div style="height:10px"></div>
+          <div class="label">접속 코드</div>
+          <input id="accessCode" class="input" type="password" placeholder="회원 코드" />
+          <div style="height:12px"></div>
+
+          <div class="warnbox">
+            ✅ 유튜브 비공개 영상은 <b>초대된 구글 계정으로 유튜브 로그인</b>되어 있어야 재생됩니다.<br/>
+            ✅ 트레이너 기능은 <b>?trainer=1</b> 링크에서만 UI가 나타납니다.
+          </div>
+
+          <div class="btnbar" style="margin-top:12px">
+            <button class="btn" onclick="login()">접속하기</button>
+          </div>
+          <div id="loginError" style="display:none;margin-top:10px;padding:12px;border-radius:12px;background:rgba(239,68,68,0.12);
+               border:1px solid rgba(239,68,68,0.25);color:#ff6b6b;font-weight:900;font-size:12px;text-align:center">
+            ❌ 닉네임 또는 코드가 올바르지 않습니다.
+          </div>
+          <div id="sysError" style="display:none;margin-top:10px;padding:12px;border-radius:12px;background:rgba(245,158,11,0.12);
+               border:1px solid rgba(245,158,11,0.22);color:#ffd08a;font-weight:900;font-size:12px;text-align:center">
+            ⚠️ index.html 상단의 SUPABASE 설정값이 비어있습니다.
+          </div>
+        </div>
+      </div>
+
+      <div class="help" style="padding:10px 6px;text-align:center">
+        • GitHub Pages로 배포해도 <b>코드 없이는 접근 불가</b><br/>
+        • 진도/기록은 <b>Supabase 서버 저장</b> (기기 변경 OK)
+      </div>
+    </div>
+  </div>
+
+  <div id="app" style="display:none;height:100%;display:flex;flex-direction:column">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">💪</div>
+        <div class="titlebox">
+          <div class="appname">FitStream Pro 3.1</div>
+          <div class="subtitle" id="subline">-</div>
+        </div>
+      </div>
+      <div class="badge" id="modeBadge">회원</div>
+    </div>
+
+    <div class="content">
+      <!-- HOME -->
+      <div id="homePage" class="page">
+        <div class="panel" id="trainerPanel" style="display:none">
+          <div class="head"><h2>트레이너 도구</h2><div class="hint">서버 관리</div></div>
+          <div class="body">
+            <div class="btnbar">
+              <button class="btn" onclick="openModal('add')">🎬 영상 추가</button>
+              <button class="btn ghost" onclick="refreshVideos()">🔄 목록 새로고침</button>
+              <button class="btn ghost" onclick="openModal('codes')">🔑 코드 관리</button>
+              <button class="btn ghost" onclick="openModal('members')">👥 회원/활동</button>
+            </div>
+            <div class="help" style="margin-top:10px">
+              • 영상/코드/회원정보는 <b>Supabase</b>에 저장됩니다.<br/>
+              • 서버가 <b>trainer role</b>이 아니면 수정/삭제를 거부합니다.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="head"><h2>카테고리</h2><div class="hint"><span id="videoCount">0</span>개</div></div>
+          <div class="body"><div class="tabs" id="catTabs"></div></div>
+        </div>
+
+        <div class="panel">
+          <div class="head"><h2>운동 영상</h2><div class="hint">서버 목록</div></div>
+          <div class="body"><div class="grid" id="videoGrid"></div></div>
+        </div>
+      </div>
+
+      <!-- PLAYER -->
+      <div id="playerPage" class="page" style="display:none">
+        <div class="panel">
+          <div class="body" style="padding:0">
+            <div class="playerWrap">
+              <div id="playerMount"></div>
+              <div class="playerInfo">
+                <div class="playerTitle" id="playerTitle">-</div>
+                <div class="playerSub">🏋️ <span id="playerCat">-</span> • 📼 <span id="playerSrc">-</span> • 👤 <span id="playerNick">-</span></div>
+                <div class="progressLine"><div id="progressBar"></div></div>
+
+                <div class="btnbar" style="margin-top:10px" id="playerButtons">
+                  <button class="btn ghost small" onclick="rewind10()">⏪ 10초</button>
+                  <button class="btn ghost small" onclick="forward10()">10초 ⏩</button>
+                </div>
+
+                <div class="btnbar" style="margin-top:10px; display:none" id="youtubeButtons">
+                  <button class="btn small" onclick="openYouTubeApp()">▶ 유튜브 앱</button>
+                  <button class="btn ghost small" onclick="openYouTubeWeb()">🌐 웹으로</button>
+                  <button class="btn danger small" onclick="copyYouTubeLink()">🔗 링크복사</button>
+                  <button class="btn ghost small" onclick="ytHelp()">❓ 안될때</button>
+                </div>
+
+                <div id="playerNotice" class="help" style="margin-top:10px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="head"><h2>세트/기록</h2><div class="hint">서버 저장</div></div>
+          <div class="body">
+            <div class="btnbar">
+              <button class="btn" onclick="addSet()">✅ 세트 완료 +1</button>
+              <button class="btn ghost" onclick="syncNow()">🔄 서버 동기화</button>
+            </div>
+            <div class="help" style="margin-top:10px">완료 세트/메모/진도는 서버에 저장됩니다.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="head"><h2>메모</h2><div class="hint">서버 저장</div></div>
+          <div class="body">
+            <textarea id="note" class="textarea" placeholder="예) 무릎 안쪽, 하단 1초 멈춤"></textarea>
+            <div class="btnbar" style="margin-top:10px">
+              <button class="btn" onclick="saveNote()">메모 저장</button>
+              <button class="btn ghost" onclick="syncNow()">서버 동기화</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECORDS -->
+      <div id="recordsPage" class="page" style="display:none">
+        <div class="panel">
+          <div class="head"><h2>내 기록</h2><div class="hint" id="statsHint">-</div></div>
+          <div class="body">
+            <div class="help">총 세트: <b id="totalSets">0</b></div>
+            <div class="divider"></div>
+            <div class="btnbar">
+              <button class="btn ghost" onclick="exportRecords()">CSV 다운로드</button>
+              <button class="btn" onclick="syncNow()">서버 동기화</button>
+              <button class="btn danger" onclick="logout()">로그아웃</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div id="settingsPage" class="page" style="display:none">
+        <div class="panel">
+          <div class="head"><h2>설정</h2><div class="hint">R2 옵션</div></div>
+          <div class="body">
+            <div class="label">R2 Workers API Base (선택)</div>
+            <input id="r2Base" class="input" placeholder="예: https://fitstream-api.xxx.workers.dev" />
+            <div class="help" style="margin-top:8px">
+              • R2 소스 영상 재생 시 이 값을 사용해 <b>만료 재생 URL</b>을 발급받습니다.<br/>
+              • 끝의 <span class="mono">/</span>는 제거하세요.
+            </div>
+            <div class="btnbar" style="margin-top:12px">
+              <button class="btn" onclick="saveSettings()">저장</button>
+              <button class="btn ghost" onclick="testR2()">R2 테스트</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="btnbar">
+              <button class="btn ghost" onclick="syncNow()">서버 동기화</button>
+              <button class="btn danger" onclick="logout()">로그아웃</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="nav">
+      <div class="navItem active" onclick="go('home')"><div class="navIcon">🏠</div><div class="navLabel">홈</div></div>
+      <div class="navItem" onclick="go('records')"><div class="navIcon">📊</div><div class="navLabel">기록</div></div>
+      <div class="navItem" onclick="go('settings')"><div class="navIcon">⚙️</div><div class="navLabel">설정</div></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modalBox">
+      <div class="modalHead"><div class="t" id="modalTitle">-</div><button class="x" onclick="closeModal()">✕</button></div>
+      <div class="modalBody" id="modalBody"></div>
+      <div class="modalFoot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
 <script>
-// ══════════════════════════════ CONFIGURATION ══════════════════════════════
-const TRAINER_CODE = 'wowfit2026';  // 트레이너 전용 코드
-const MEMBER_CODE = 'pt2026';         // 회원 코드
+/* ===== 필수 설정(배포 전 채우기) ===== */
+const SUPABASE_URL = "https://bsknsaygxbjqzkmtpexq.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_FHO1717HpsKJZG8Y___qag_JAdu_gLj";
+const SUPABASE_FUNCTION_BASE = "https://bsknsaygxbjqzkmtpexq.supabase.co/functions/v1/bright-endpoint";
+/* ===== 로컬 저장 ===== */
+const LS = {
+  session: 'fsp_session_v31',
+  cache_videos: 'fsp_cache_videos_v31',
+  shadow: 'fsp_shadow_v31',
+  settings: 'fsp_settings_v31'
+};
 
-let isTrainerMode = false;
-let currentUser = null;
+const CATS = [
+  { key:'all', label:'전체' },{ key:'chest', label:'가슴' },{ key:'back', label:'등' },{ key:'shoulder', label:'어깨' },
+  { key:'arms', label:'팔' },{ key:'legs', label:'하체' },{ key:'core', label:'코어' }
+];
 
-// ══════════════════════════════ AUTHENTICATION ══════════════════════════════
-function checkAuth() {
-  const saved = localStorage.getItem('fitstream_user');
-  if (saved) {
-    try {
-      const data = JSON.parse(saved);
-      const now = Date.now();
-      if (data.timestamp && (now - data.timestamp) < 7 * 24 * 60 * 60 * 1000) {
-        currentUser = data;
-        isTrainerMode = data.role === 'trainer';
-        return true;
-      }
-    } catch (e) {
-      localStorage.removeItem('fitstream_user');
+let state = {
+  session: null,
+  isTrainer: false,
+  cat: 'all',
+  videos: [],
+  userState: { progress:{}, records:[], notes:{}, resume:{} },
+  current: null,
+  player: null,
+  hls: null,
+  settings: { r2Base: "" }
+};
+
+function $(id){ return document.getElementById(id); }
+function safeParse(v, fb){ try{return JSON.parse(v)}catch(e){return fb} }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
+function assertConfig(){
+  const ok = !!(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_FUNCTION_BASE);
+  $('sysError').style.display = ok ? 'none' : 'block';
+  return ok;
+}
+function isTrainerLink(){ try{ return new URL(location.href).searchParams.get('trainer')==='1'; }catch(e){ return false; } }
+function isAndroid(){ return /Android/i.test(navigator.userAgent); }
+
+function escapeHtml(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#039;"); }
+function catLabel(k){ const c=CATS.find(x=>x.key===k); return c?c.label:k; }
+function sourceLabel(t){ return t==='hls'?'HLS':t==='r2'?'R2':t==='youtube'?'YouTube':'MP4'; }
+function placeholderThumb(title){
+  const t=encodeURIComponent((title||'VIDEO').slice(0,16));
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23FF3366'/%3E%3Cstop offset='1' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect fill='url(%23g)' width='100%25' height='100%25'/%3E%3Ctext x='50%25' y='52%25' font-size='28' font-family='Arial' text-anchor='middle' fill='white' font-weight='700'%3E${t}%3C/text%3E%3C/svg%3E`;
+}
+function extractYouTubeId(input){
+  const s=String(input||'').trim(); if(!s) return null;
+  if (/^[a-zA-Z0-9_-]{6,}$/.test(s) && !s.includes('http') && !s.includes('/') && !s.includes('?')) return s;
+  try{
+    const u=new URL(s.includes('://')?s:('https://'+s.replace(/^\/\//,'')));
+    if (u.hostname.includes('youtu.be')) return u.pathname.split('/').filter(Boolean)[0]||null;
+    const v=u.searchParams.get('v'); if(v) return v;
+    const parts=u.pathname.split('/').filter(Boolean);
+    const si=parts.indexOf('shorts'); if(si>=0 && parts[si+1]) return parts[si+1];
+    const ei=parts.indexOf('embed'); if(ei>=0 && parts[ei+1]) return parts[ei+1];
+  }catch(e){}
+  return null;
+}
+
+/* ===== Edge protected call ===== */
+async function callEdge(route, method='GET', body=null){
+  const tok = state.session?.token;
+  if (!tok) throw new Error('no_session');
+  const r = await fetch(`${SUPABASE_FUNCTION_BASE}/${route}`, {
+    method,
+    headers:{
+      'Content-Type':'application/json',
+      'Authorization': `Bearer ${tok}`,
+      'apikey': SUPABASE_ANON_KEY
+    },
+    body: body ? JSON.stringify(body) : null
+  });
+  const j = await r.json().catch(()=>null);
+  if (!j || j.ok !== true) throw new Error(j?.error || `http_${r.status}`);
+  return j;
+}
+
+/* ===== Session ===== */
+function loadSession(){
+  state.session = safeParse(localStorage.getItem(LS.session)||'null', null);
+  if (state.session && (Date.now()-state.session.time > 14*24*60*60*1000)) state.session=null;
+  state.isTrainer = (state.session?.role==='trainer');
+}
+function saveSession(sess){
+  state.session = { ...sess, time: Date.now() };
+  localStorage.setItem(LS.session, JSON.stringify(state.session));
+  state.isTrainer = (state.session.role==='trainer');
+}
+function logout(){ localStorage.removeItem(LS.session); location.reload(); }
+
+/* ===== Settings ===== */
+function loadSettings(){
+  state.settings = safeParse(localStorage.getItem(LS.settings)||'{"r2Base":""}', {r2Base:""});
+}
+function saveSettings(){
+  state.settings.r2Base = $('r2Base').value.trim().replace(/\/+$/,'');
+  localStorage.setItem(LS.settings, JSON.stringify(state.settings));
+  toast('✅ 저장');
+}
+async function testR2(){
+  const b = ($('r2Base').value||'').trim().replace(/\/+$/,'');
+  if(!b) return toast('⚠️ R2 Base URL 입력');
+  try{
+    const r = await fetch(b, { method:'GET' });
+    toast(r.ok ? '✅ R2 서버 응답 OK' : '⚠️ R2 응답 비정상');
+  }catch(e){ toast('❌ R2 연결 실패'); }
+}
+
+/* ===== Login ===== */
+async function login(){
+  if(!assertConfig()) return;
+  const nick=$('nick').value.trim();
+  const code=$('accessCode').value.trim();
+  $('loginError').style.display='none';
+  if(!nick||!code){ $('loginError').style.display='block'; return; }
+
+  try{
+    const r = await fetch(`${SUPABASE_FUNCTION_BASE}/login`, {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'apikey': SUPABASE_ANON_KEY },
+      body: JSON.stringify({ nick, code })
+    });
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error||'bad_code');
+    saveSession({ token:j.token, role:j.role, nick, memberKey:j.memberKey });
+    showApp();
+    await bootAfterLogin();
+    toast(state.isTrainer?'👨‍🏫 트레이너':'👤 회원');
+  }catch(e){
+    $('loginError').style.display='block';
+    $('accessCode').value='';
+  }
+}
+
+/* ===== UI render ===== */
+function renderCats(){
+  $('catTabs').innerHTML = CATS.map(c=>`<div class="tab ${c.key===state.cat?'active':''}" onclick="setCat('${c.key}')">${c.label}</div>`).join('');
+}
+function setCat(k){ state.cat=k; renderCats(); renderVideos(); }
+function renderVideos(){
+  const list = state.cat==='all'?state.videos:state.videos.filter(v=>v.cat===state.cat);
+  $('videoCount').textContent=list.length;
+  const grid=$('videoGrid');
+
+  if(!list.length){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="i">🎬</div><div class="t">영상이 없습니다</div><div class="d">트레이너가 서버에 영상을 등록하면 표시됩니다.</div></div>`;
+    return;
+  }
+
+  const trainerLink=isTrainerLink();
+  grid.innerHTML = list.map(v=>{
+    const thumb=v.thumb?v.thumb:placeholderThumb(v.title);
+    return `
+      <div class="card" onclick="play('${v.id}')">
+        <div class="thumb">
+          <img src="${thumb}" onerror="this.src='${placeholderThumb(v.title)}'"/>
+          <div class="pill">${catLabel(v.cat)}</div>
+          <div class="pill src">${sourceLabel(v.src_type)}</div>
+          <div class="play"><span>▶</span></div>
+        </div>
+        <div class="meta">
+          <div class="cat">🏷 ${catLabel(v.cat)}</div>
+          <div class="vtitle">${escapeHtml(v.title)}</div>
+          ${(state.isTrainer && trainerLink) ? `
+            <div class="btnbar" style="margin-top:10px">
+              <button class="btn ghost small" onclick="event.stopPropagation(); openModal('edit','${v.id}')">✏️ 수정</button>
+              <button class="btn danger small" onclick="event.stopPropagation(); delVideo('${v.id}')">🗑️ 삭제</button>
+            </div>` : ``}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function showApp(){
+  $('loginScreen').style.display='none';
+  $('app').style.display='flex';
+  $('modeBadge').textContent = state.isTrainer ? '트레이너' : '회원';
+  $('subline').textContent = state.session ? `안녕하세요, ${state.session.nick}` : '-';
+
+  const trainerLink=isTrainerLink();
+  $('trainerPanel').style.display = (state.isTrainer && trainerLink) ? 'block' : 'none';
+  if (state.isTrainer && !trainerLink) toast('ℹ️ 트레이너 기능은 ?trainer=1 링크에서만 표시됩니다');
+
+  loadSettings();
+  $('r2Base').value = state.settings.r2Base || '';
+}
+
+async function bootAfterLogin(){
+  renderCats();
+  await refreshVideos();
+  await loadUserState();
+  renderStats();
+  go('home', true);
+}
+
+/* ===== Server sync ===== */
+async function refreshVideos(){
+  try{
+    const j = await callEdge('videos','GET');
+    state.videos = j.videos || [];
+    localStorage.setItem(LS.cache_videos, JSON.stringify(state.videos));
+    renderVideos();
+  }catch(e){
+    state.videos = safeParse(localStorage.getItem(LS.cache_videos)||'[]', []);
+    renderVideos();
+    toast('⚠️ 서버 연결 실패: 캐시 목록 표시');
+  }
+}
+async function loadUserState(){
+  try{
+    const j = await callEdge('me','GET');
+    if (j.state){
+      state.userState = {
+        progress: j.state.progress || {},
+        records: j.state.records || [],
+        notes: j.state.notes || {},
+        resume: j.state.resume || {}
+      };
+      localStorage.setItem(LS.shadow, JSON.stringify(state.userState));
     }
+  }catch(e){
+    state.userState = safeParse(localStorage.getItem(LS.shadow)||'{"progress":{},"records":[],"notes":{},"resume":{}}', state.userState);
+    toast('⚠️ 서버 연결 실패: 로컬 데이터 사용');
   }
-  return false;
 }
-
-function login(code) {
-  let role = null;
-  if (code === TRAINER_CODE) role = 'trainer';
-  else if (code === MEMBER_CODE) role = 'member';
-  
-  if (role) {
-    const userData = { role, timestamp: Date.now() };
-    localStorage.setItem('fitstream_user', JSON.stringify(userData));
-    currentUser = userData;
-    isTrainerMode = (role === 'trainer');
-    return true;
+async function syncNow(){
+  try{
+    const payload = { nick: state.session.nick, ...state.userState };
+    const j = await callEdge('me','POST', payload);
+    if (j.state){
+      state.userState = {
+        progress: j.state.progress || {},
+        records: j.state.records || [],
+        notes: j.state.notes || {},
+        resume: j.state.resume || {}
+      };
+      localStorage.setItem(LS.shadow, JSON.stringify(state.userState));
+    }
+    await logEvent('sync', null, {});
+    renderStats();
+    toast('✅ 서버 동기화 완료');
+  }catch(e){
+    toast('❌ 동기화 실패');
   }
-  return false;
+}
+async function logEvent(action, vidId, meta){
+  try{ await callEdge('log','POST', { action, vid_id: vidId, meta }); }catch(e){}
 }
 
-function logout() {
-  localStorage.removeItem('fitstream_user');
-  currentUser = null;
-  isTrainerMode = false;
-  location.reload();
+/* ===== Player ===== */
+function destroyPlayer(){
+  try{ if (state.hls){ state.hls.destroy(); state.hls=null; } }catch(e){}
+  state.player=null;
+  $('playerMount').innerHTML='';
+  $('progressBar').style.width='0%';
 }
-</script>
+function buildVideoPlayer(url, srcType){
+  destroyPlayer();
+  $('playerMount').innerHTML = `<video id="v" controls playsinline webkit-playsinline preload="metadata" controlsList="nodownload noplaybackrate"></video>`;
+  const el=document.getElementById('v');
+  state.player=el;
 
-<!-- Login Screen -->
-<div id="loginScreen" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg-primary); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px;">
-  <div style="max-width: 400px; width: 100%;">
-    <div style="text-align: center; margin-bottom: 40px;">
-      <div style="width: 80px; height: 80px; margin: 0 auto 20px; border-radius: 20px; background: var(--gradient-1); display: flex; align-items: center; justify-content: center; font-size: 40px; box-shadow: var(--glow-primary);">💪</div>
-      <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 8px; background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">FitStream Pro</h1>
-      <p style="font-size: 14px; color: var(--text-secondary);">퍼스널 트레이닝 전용 플랫폼</p>
-    </div>
-    
-    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 32px;">
-      <div style="margin-bottom: 24px;">
-        <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">접속 코드</label>
-        <input type="password" id="accessCode" placeholder="코드를 입력하세요" style="width: 100%; padding: 14px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px; font-family: 'Inter', sans-serif;" onkeypress="if(event.key==='Enter') attemptLogin()">
-      </div>
-      
-      <button onclick="attemptLogin()" style="width: 100%; padding: 14px; background: var(--gradient-1); border: none; border-radius: var(--radius-sm); color: white; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-md); font-family: 'Inter', sans-serif;">
-        접속하기
-      </button>
-      
-      <div id="loginError" style="display: none; margin-top: 16px; padding: 12px; background: rgba(255,51,102,0.1); border: 1px solid rgba(255,51,102,0.3); border-radius: var(--radius-sm); color: var(--accent-primary); font-size: 13px; text-align: center;">
-        ❌ 잘못된 코드입니다
-      </div>
-      
-      <p style="margin-top: 20px; font-size: 12px; color: var(--text-tertiary); text-align: center;">
-        트레이너 또는 회원 코드로 접속하세요
-      </p>
-    </div>
-  </div>
-</div>
+  if (srcType==='hls' || (url||'').includes('.m3u8')){
+    if (window.Hls && window.Hls.isSupported()){
+      const hls=new Hls({ enableWorker:true, lowLatencyMode:true });
+      state.hls=hls; hls.loadSource(url); hls.attachMedia(el);
+    } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
+      el.src=url;
+    } else {
+      el.src=url;
+      toast('⚠️ HLS 미지원 가능(기기)');
+    }
+  } else {
+    el.src=url;
+  }
 
-<!-- Main App -->
-<div id="mainApp" style="display: none;">
-  
-  <div class="app-header">
-    <div class="header-content">
-      <div class="header-logo">
-        <div class="logo-icon">💪</div>
-        <div class="logo-text">
-          <div class="logo-title">FitStream Pro</div>
-          <div class="logo-subtitle">PT PLATFORM</div>
+  const vidId = state.current?.id;
+  const resumeSec = (state.userState.resume && state.userState.resume[vidId]) ? state.userState.resume[vidId] : 0;
+
+  el.addEventListener('loadedmetadata', ()=>{
+    if (resumeSec>5 && el.duration && resumeSec < el.duration-5){
+      if (confirm(`이전 시청 위치(${Math.floor(resumeSec)}초)에서 이어볼까요?`)) el.currentTime=resumeSec;
+    }
+  });
+
+  let lastSync=0, lastSave=0;
+  el.addEventListener('timeupdate', ()=>{
+    const p = el.duration ? (el.currentTime/el.duration)*100 : 0;
+    $('progressBar').style.width = `${Math.min(100,Math.max(0,p))}%`;
+
+    if (Date.now()-lastSave > 2000){
+      lastSave=Date.now();
+      if (vidId) state.userState.resume[vidId]=el.currentTime;
+    }
+    if (Date.now()-lastSync > 15000){
+      lastSync=Date.now();
+      syncNow();
+    }
+  });
+}
+function showPlayerMode(mode){
+  $('playerButtons').style.display = (mode==='video')?'flex':'none';
+  $('youtubeButtons').style.display = (mode==='youtube')?'flex':'none';
+  $('playerNotice').textContent='';
+  if (mode==='youtube'){
+    destroyPlayer();
+    $('playerMount').innerHTML = `<div style="padding:24px;text-align:center">
+      <div style="font-size:54px;opacity:.25">📺</div>
+      <div style="font-size:15px;font-weight:1000;margin-top:6px">YouTube 비공개 영상</div>
+      <div class="help" style="margin-top:8px">이 영상은 앱 내부 재생이 아니라 <b>YouTube 앱/웹</b>으로 열립니다.<br/>(초대된 계정 로그인 필수)</div>
+    </div>`;
+  }
+}
+async function play(id){
+  const v = state.videos.find(x=>x.id===id);
+  if(!v) return;
+  state.current=v;
+  go('player', true);
+
+  $('playerTitle').textContent=v.title;
+  $('playerCat').textContent=catLabel(v.cat);
+  $('playerSrc').textContent=sourceLabel(v.src_type);
+  $('playerNick').textContent=state.session?.nick||'-';
+  $('note').value = state.userState.notes?.[v.id] || '';
+
+  await logEvent('play', v.id, { src_type: v.src_type, cat: v.cat });
+
+  if (v.src_type==='youtube'){
+    showPlayerMode('youtube');
+    $('playerNotice').textContent='YouTube 비공개: 초대된 구글 계정으로 로그인되어 있어야 재생됩니다.';
+    return;
+  }
+
+  showPlayerMode('video');
+
+  try{
+    if (v.src_type==='mp4' || v.src_type==='hls'){
+      buildVideoPlayer(v.url, v.src_type);
+      $('playerNotice').textContent='재생 중';
+    } else if (v.src_type==='r2'){
+      const base = (state.settings.r2Base||'').trim().replace(/\/+$/,'');
+      if (!base) throw new Error('r2_base_missing');
+      // Expect worker endpoint: POST /api/sign { key } -> { playUrl }
+      const r = await fetch(`${base}/api/sign`, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ key: v.r2_key })
+      });
+      const j = await r.json().catch(()=>null);
+      if (!j || !j.playUrl) throw new Error('r2_sign_failed');
+      buildVideoPlayer(j.playUrl, v.r2_key.endsWith('.m3u8') ? 'hls' : 'mp4');
+      $('playerNotice').textContent='🔒 R2 보호재생';
+    }
+  }catch(e){
+    $('playerNotice').textContent = `⚠️ 재생 실패: ${String(e.message||e)}`;
+    toast('⚠️ 재생 실패');
+  }
+}
+
+/* ===== Basic controls ===== */
+function rewind10(){ if(state.player) state.player.currentTime=Math.max(0,state.player.currentTime-10); }
+function forward10(){ if(state.player && state.player.duration) state.player.currentTime=Math.min(state.player.duration,state.player.currentTime+10); }
+
+/* ===== YouTube open ===== */
+function currentYouTubeId(){ return state.current?.yt_id || null; }
+function youtubeWebUrl(id){ return `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`; }
+function youtubeIntentUrl(id){ return `intent://www.youtube.com/watch?v=${encodeURIComponent(id)}#Intent;package=com.google.android.youtube;scheme=https;end`; }
+function openYouTubeWeb(){ const id=currentYouTubeId(); if(!id) return; window.open(youtubeWebUrl(id),'_blank','noopener'); }
+async function copyYouTubeLink(){ const id=currentYouTubeId(); if(!id) return; const url=youtubeWebUrl(id); try{ await navigator.clipboard.writeText(url); toast('🔗 링크 복사'); }catch(e){ prompt('복사:', url); } }
+function openYouTubeApp(){ const id=currentYouTubeId(); if(!id) return; const web=youtubeWebUrl(id); if (isAndroid()){ location.href=youtubeIntentUrl(id); setTimeout(()=>window.open(web,'_blank','noopener'),500); } else { window.open(web,'_blank','noopener'); } }
+function ytHelp(){ const id=currentYouTubeId()||''; alert(`비공개(초대형) 유튜브 재생 체크리스트\n\n1) 유튜브 앱 로그인 계정이 초대 계정인지 확인\n2) 초대 수락 여부 확인\n3) 다른 계정 로그인 상태면 재생 안됨\n\n영상ID: ${id}`); }
+
+/* ===== Records ===== */
+function totalSets(){ return (state.userState.records||[]).length; }
+function renderStats(){
+  $('totalSets').textContent=String(totalSets());
+  $('statsHint').textContent = state.session ? `${state.session.nick} (서버 저장)` : '-';
+}
+function exportRecords(){
+  const header=['ts','vidId','title','cat','srcType'].join(',');
+  const rows=(state.userState.records||[]).map(r=>[r.ts,r.vidId,(r.title||'').replaceAll(',',' '),r.cat,r.srcType].join(','));
+  downloadText([header,...rows].join('\n'), `fitstream_records_${state.session?.nick||'member'}.csv`, 'text/csv;charset=utf-8;');
+  toast('⬇️ CSV 다운로드');
+}
+function downloadText(text, filename, mime){
+  const blob=new Blob([text], {type:mime||'text/plain;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function addSet(){
+  if(!state.current) return toast('⚠️ 영상 선택');
+  state.userState.records.push({ ts:new Date().toISOString(), vidId:state.current.id, title:state.current.title, cat:state.current.cat, srcType:state.current.src_type });
+  logEvent('set_done', state.current.id, {});
+  renderStats();
+  syncNow();
+  toast('✅ 세트 +1 저장');
+}
+function saveNote(){
+  if(!state.current) return;
+  state.userState.notes[state.current.id]=$('note').value;
+  logEvent('note_save', state.current.id, {});
+  syncNow();
+  toast('📝 메모 저장');
+}
+
+/* ===== Trainer modals ===== */
+function openModal(mode, id){
+  if(!state.isTrainer || !isTrainerLink()) return toast('⚠️ 트레이너 전용 링크에서만');
+  const modal=$('modal'); const body=$('modalBody'); const foot=$('modalFoot');
+  modal.classList.add('show');
+
+  if (mode==='add'){
+    $('modalTitle').textContent='영상 추가(서버)';
+    body.innerHTML = videoFormHtml({title:'',cat:'chest',src_type:'youtube',url:'',r2_key:'',yt_id:'',thumb:'',descr:''});
+    foot.innerHTML = `<button class="btn ghost" onclick="closeModal()">취소</button><button class="btn" onclick="submitVideo()">저장</button>`;
+    toggleSrcFields();
+    return;
+  }
+  if (mode==='edit'){
+    const v=state.videos.find(x=>x.id===id); if(!v) return closeModal();
+    $('modalTitle').textContent='영상 수정(서버)';
+    body.innerHTML = videoFormHtml(v,true);
+    foot.innerHTML = `<button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn" onclick="submitVideo('${id}')">저장</button>`;
+    toggleSrcFields();
+    return;
+  }
+  if (mode==='codes'){
+    $('modalTitle').textContent='접속 코드 관리(서버)';
+    body.innerHTML = `
+      <div class="label">새 코드 생성</div>
+      <input id="c_code" class="input" placeholder="예: pt2026a" />
+      <div style="height:8px"></div>
+      <div class="row" style="gap:10px;display:flex">
+        <div style="flex:1">
+          <div class="label">권한</div>
+          <select id="c_role" class="select"><option value="member">member</option><option value="trainer">trainer</option></select>
+        </div>
+        <div style="flex:1">
+          <div class="label">라벨</div>
+          <input id="c_label" class="input" placeholder="예: 1호회원" />
         </div>
       </div>
-      <div class="mode-badge" id="modeBadge">회원</div>
-    </div>
-  </div>
-
-  <div class="page-content">
-    
-    <!-- Home Page -->
-    <div id="homePage" class="page active">
-      
-      <!-- Trainer Upload Button -->
-      <div id="trainerControls" style="display: none;">
-        <button class="upload-btn" onclick="showUploadModal()">
-          <span>📹</span>
-          <span>운동 영상 업로드</span>
-        </button>
+      <div class="btnbar" style="margin-top:10px">
+        <button class="btn" onclick="createCode()">➕ 코드 생성</button>
+        <button class="btn ghost" onclick="loadCodes()">🔄 새로고침</button>
       </div>
-
-      <div class="section-header">
-        <div class="section-title">카테고리</div>
+      <div class="divider"></div>
+      <div id="codesTable" class="help">불러오는 중...</div>
+    `;
+    foot.innerHTML = `<button class="btn ghost" onclick="closeModal()">닫기</button>`;
+    loadCodes();
+    return;
+  }
+  if (mode==='members'){
+    $('modalTitle').textContent='회원/활동(서버)';
+    body.innerHTML = `
+      <div class="btnbar">
+        <button class="btn ghost" onclick="loadMembers()">👥 회원</button>
+        <button class="btn ghost" onclick="loadActivity()">📝 활동</button>
       </div>
-      <div class="category-scroll">
-        <div class="category-pill active" data-category="all">전체</div>
-        <div class="category-pill" data-category="chest">가슴</div>
-        <div class="category-pill" data-category="back">등</div>
-        <div class="category-pill" data-category="shoulder">어깨</div>
-        <div class="category-pill" data-category="arms">팔</div>
-        <div class="category-pill" data-category="legs">하체</div>
-        <div class="category-pill" data-category="core">코어</div>
+      <div class="divider"></div>
+      <div id="membersBox" class="help">불러오는 중...</div>
+    `;
+    foot.innerHTML = `<button class="btn ghost" onclick="closeModal()">닫기</button>`;
+    loadMembers();
+    return;
+  }
+}
+function closeModal(){ $('modal').classList.remove('show'); }
+function videoFormHtml(v){
+  const catOpts=CATS.filter(c=>c.key!=='all').map(c=>`<option value="${c.key}" ${v.cat===c.key?'selected':''}>${c.label}</option>`).join('');
+  return `
+    <div class="label">제목</div><input id="f_title" class="input" value="${escapeHtml(v.title)}" placeholder="예: 하체 루틴"/>
+    <div style="height:10px"></div>
+    <div class="row" style="gap:10px;display:flex">
+      <div style="flex:1">
+        <div class="label">부위</div><select id="f_cat" class="select">${catOpts}</select>
       </div>
-
-      <div class="section-header">
-        <div class="section-title">운동 영상</div>
-        <div class="section-action" id="videoCount">0개</div>
-      </div>
-      
-      <div class="video-grid" id="videoGrid">
-        <div class="empty-state">
-          <div class="empty-state-icon">📹</div>
-          <div class="empty-state-title">영상이 없습니다</div>
-          <div class="empty-state-text">트레이너가 운동 영상을 업로드하면<br>여기에 표시됩니다</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Player Page -->
-    <div id="playerPage" class="page">
-      <div class="player-container">
-        <div class="player-video">
-          <video id="videoElement" controls playsinline preload="auto"></video>
-          <div id="videoError" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; padding: 20px; background: rgba(0,0,0,0.8); border-radius: 12px; max-width: 80%;">
-            <div style="font-size: 48px; margin-bottom: 12px;">⚠️</div>
-            <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">영상 재생 오류</div>
-            <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.6;">브라우저가 이 영상 형식을 지원하지 않습니다.<br>MP4 (H.264) 형식으로 변환하여 다시 업로드해주세요.</div>
-            <button onclick="downloadVideo()" style="margin-top: 16px; padding: 8px 16px; background: var(--gradient-1); border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer;">영상 다운로드</button>
-          </div>
-        </div>
-        <div class="player-controls">
-          <div class="player-title" id="playerTitle">운동 제목</div>
-          <div class="player-meta">
-            <div class="player-meta-item"><span>🏋️</span><span id="playerCategory">가슴</span></div>
-            <div class="player-meta-item"><span>⏱️</span><span id="playerDuration">0:00</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="workout-tools">
-        <div class="tool-card">
-          <div class="tool-label">인터벌 타이머</div>
-          <div class="tool-value" id="timerDisplay">00:45</div>
-          <button class="tool-btn primary" id="timerBtn" onclick="toggleTimer()">시작</button>
-        </div>
-        <div class="tool-card">
-          <div class="tool-label">완료 세트</div>
-          <div class="tool-value" id="setCount">0</div>
-          <button class="tool-btn" onclick="incrementSet()">+1 세트</button>
-        </div>
-      </div>
-
-      <div class="section-header">
-        <div class="section-title">같은 부위 운동</div>
-      </div>
-      <div class="video-grid" id="relatedVideos"></div>
-    </div>
-
-    <!-- My Records Page -->
-    <div id="recordsPage" class="page">
-      <div class="section-header">
-        <div class="section-title">운동 기록</div>
-      </div>
-      <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 24px; text-align: center;">
-        <div style="font-size: 48px; margin-bottom: 16px;">📊</div>
-        <div style="font-size: 16px; font-weight: 700; margin-bottom: 8px;">운동 통계</div>
-        <div style="font-size: 13px; color: var(--text-secondary);">총 <span id="totalSets" style="color: var(--accent-primary); font-weight: 700;">0</span>세트 완료</div>
-      </div>
-    </div>
-
-  </div>
-
-  <div class="bottom-nav">
-    <div class="nav-item active" onclick="switchPage('home')">
-      <div class="nav-icon">🏠</div>
-      <div class="nav-label">홈</div>
-    </div>
-    <div class="nav-item" onclick="switchPage('records')">
-      <div class="nav-icon">📊</div>
-      <div class="nav-label">기록</div>
-    </div>
-    <div class="nav-item" onclick="logout()">
-      <div class="nav-icon">🚪</div>
-      <div class="nav-label">로그아웃</div>
-    </div>
-  </div>
-
-</div>
-
-<!-- Upload Modal -->
-<div class="modal" id="uploadModal">
-  <div class="modal-content">
-    <div class="modal-header">
-      <div class="modal-title" id="uploadModalTitle">운동 영상 업로드</div>
-      <div class="modal-close" onclick="closeUploadModal()">✕</div>
-    </div>
-    <div class="modal-body">
-      <div class="form-group" id="fileSelectGroup">
-        <label class="form-label">영상 파일</label>
-        <div class="file-input-wrapper">
-          <input type="file" id="videoFile" accept="video/*" onchange="handleVideoSelect(event)">
-          <div class="file-input-icon">📹</div>
-          <div class="file-input-text" id="fileInputText">영상 파일 선택</div>
-          <div class="file-input-hint">MP4 (H.264) • 크기 제한 없음</div>
-        </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">제목</label>
-        <input type="text" class="form-input" id="videoTitle" placeholder="운동 제목">
-      </div>
-      <div class="form-group">
-        <label class="form-label">부위</label>
-        <select class="form-select" id="videoCategory">
-          <option value="chest">가슴</option>
-          <option value="back">등</option>
-          <option value="shoulder">어깨</option>
-          <option value="arms">팔</option>
-          <option value="legs">하체</option>
-          <option value="core">코어</option>
+      <div style="flex:1">
+        <div class="label">소스</div>
+        <select id="f_src" class="select" onchange="toggleSrcFields()">
+          <option value="youtube" ${v.src_type==='youtube'?'selected':''}>YouTube(비공개)</option>
+          <option value="mp4" ${v.src_type==='mp4'?'selected':''}>MP4</option>
+          <option value="hls" ${v.src_type==='hls'?'selected':''}>HLS(m3u8)</option>
+          <option value="r2" ${v.src_type==='r2'?'selected':''}>R2(+Workers)</option>
         </select>
       </div>
     </div>
-    <div class="modal-footer">
-      <button class="modal-btn modal-btn-secondary" onclick="closeUploadModal()">취소</button>
-      <button class="modal-btn modal-btn-primary" id="uploadSubmitBtn" onclick="uploadVideo()">업로드</button>
+    <div id="field_url" style="margin-top:10px">
+      <div class="label">영상 URL</div><input id="f_url" class="input" value="${escapeHtml(v.url||'')}" placeholder="https://.../video.mp4 또는 ...m3u8"/>
+      <div class="help" style="margin-top:6px">MP4/HLS는 앱 내부 재생</div>
     </div>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script>
-// ══════════════════════════════ DATA ══════════════════════════════
-let sharedVideos = [];  // 모든 회원이 공유하는 영상 라이브러리
-let myRecords = [];     // 개인 운동 기록
-let selectedFile = null;
-let currentVideo = null;
-let videoElement = null;
-
-// Timer
-let timerInterval = null;
-let timerSeconds = 45;
-let timerRunning = false;
-let currentPhase = 'work';
-
-// Set counter
-let setCount = 0;
-let totalSets = 0;
-
-// ══════════════════════════════ INITIALIZATION ══════════════════════════════
-function attemptLogin() {
-  const code = document.getElementById('accessCode').value.trim();
-  if (login(code)) {
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('mainApp').style.display = 'block';
-    
-    // Initialize IndexedDB and load data
-    initDB()
-      .then(() => loadData())
-      .then(() => {
-        initApp();
-        showToast(isTrainerMode ? '👨‍🏫 트레이너 모드로 로그인' : '👤 회원 모드로 로그인');
-      })
-      .catch(err => {
-        console.error('Init error:', err);
-        initApp();
-        showToast(isTrainerMode ? '👨‍🏫 트레이너 모드로 로그인' : '👤 회원 모드로 로그인');
-      });
-  } else {
-    document.getElementById('loginError').style.display = 'block';
-    document.getElementById('accessCode').value = '';
-    setTimeout(() => {
-      document.getElementById('loginError').style.display = 'none';
-    }, 3000);
-  }
-}
-
-function initApp() {
-  loadData();
-  renderVideoGrid();
-  updateUI();
-  
-  // Category pills
-  document.querySelectorAll('.category-pill').forEach(pill => {
-    pill.addEventListener('click', function() {
-      document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));
-      this.classList.add('active');
-      const category = this.dataset.category;
-      filterVideos(category);
-    });
-  });
-  
-  if (!checkAuth()) {
-    document.getElementById('loginScreen').style.display = 'flex';
-    document.getElementById('mainApp').style.display = 'none';
-  }
-}
-
-function updateUI() {
-  document.getElementById('modeBadge').textContent = isTrainerMode ? '트레이너' : '회원';
-  document.getElementById('trainerControls').style.display = isTrainerMode ? 'block' : 'none';
-}
-
-// ══════════════════════════════ VIDEO MANAGEMENT ══════════════════════════════
-function showUploadModal() {
-  if (!isTrainerMode) {
-    showToast('⚠️ 트레이너만 영상을 업로드할 수 있습니다');
-    return;
-  }
-  document.getElementById('uploadModal').classList.add('active');
-}
-
-function closeUploadModal() {
-  document.getElementById('uploadModal').classList.remove('active');
-  document.getElementById('videoFile').value = '';
-  document.getElementById('videoTitle').value = '';
-  document.getElementById('fileInputText').textContent = '영상 파일 선택';
-  selectedFile = null;
-  
-  // Reset edit mode
-  editingVideoId = null;
-  document.getElementById('uploadModalTitle').textContent = '운동 영상 업로드';
-  document.getElementById('fileSelectGroup').style.display = 'block';
-  document.getElementById('uploadSubmitBtn').textContent = '업로드';
-  document.getElementById('uploadSubmitBtn').onclick = uploadVideo;
-}
-
-function handleVideoSelect(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  
-  if (!file.type.startsWith('video/')) {
-    showToast('⚠️ 비디오 파일만 선택 가능합니다');
-    event.target.value = '';
-    return;
-  }
-  
-  selectedFile = file;
-  const sizeInMB = (file.size / (1024 * 1024)).toFixed(1);
-  document.getElementById('fileInputText').textContent = `📹 ${file.name} (${sizeInMB}MB)`;
-  showToast(`✅ 파일 선택됨: ${file.name}`);
-}
-
-function uploadVideo() {
-  if (!selectedFile) {
-    showToast('⚠️ 영상 파일을 선택해주세요');
-    return;
-  }
-  
-  const title = document.getElementById('videoTitle').value.trim();
-  if (!title) {
-    showToast('⚠️ 제목을 입력해주세요');
-    return;
-  }
-  
-  const category = document.getElementById('videoCategory').value;
-  const sizeInMB = selectedFile.size / (1024 * 1024);
-  
-  showToast('📤 영상 업로드 중...');
-  
-  // Read file as ArrayBuffer for IndexedDB storage
-  const reader = new FileReader();
-  
-  reader.onload = async function(e) {
-    const fileData = e.target.result;
-    const blob = new Blob([fileData], { type: selectedFile.type });
-    const blobUrl = URL.createObjectURL(blob);
-    
-    const newVideo = {
-      id: Date.now(),
-      title: title,
-      category: category,
-      videoUrl: blobUrl,
-      fileData: fileData,  // Store file data for persistence
-      fileType: selectedFile.type,
-      duration: '0:00',
-      uploadedBy: 'trainer',
-      uploadDate: new Date().toISOString(),
-      thumbnail: null,
-      fileSize: sizeInMB.toFixed(1) + 'MB',
-      fileName: selectedFile.name
-    };
-    
-    // Save to IndexedDB
-    try {
-      await saveVideoToDB(newVideo);
-      sharedVideos.push(newVideo);
-      renderVideoGrid();
-      closeUploadModal();
-      showToast('🎉 영상 업로드 완료! (영구 저장됨)');
-    } catch (err) {
-      console.error('Save to DB failed:', err);
-      showToast('❌ 저장 실패: ' + err.message);
-      return;
-    }
-    
-    // Get metadata
-    const video = document.createElement('video');
-    video.muted = true;
-    video.preload = 'metadata';
-    video.src = blobUrl;
-    
-    video.onloadedmetadata = async function() {
-      if (video.duration && isFinite(video.duration)) {
-        newVideo.duration = formatDuration(video.duration);
-        await saveVideoToDB(newVideo);
-        renderVideoGrid();
-      }
-      
-      if (video.duration > 0) {
-        video.currentTime = Math.min(1, video.duration / 3);
-      }
-    };
-    
-    video.onseeked = async function() {
-      try {
-        const canvas = document.createElement('canvas');
-        const aspectRatio = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16/9;
-        canvas.width = 320;
-        canvas.height = 320 / aspectRatio;
-        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-        newVideo.thumbnail = canvas.toDataURL('image/jpeg', 0.6);
-        await saveVideoToDB(newVideo);
-        renderVideoGrid();
-      } catch (e) {
-        console.log('Thumbnail failed');
-      }
-    };
-    
-    video.onerror = function(e) {
-      console.error('Video metadata error:', e);
-    };
-  };
-  
-  reader.onerror = function() {
-    showToast('❌ 파일 읽기 실패');
-  };
-  
-  reader.readAsArrayBuffer(selectedFile);
-}
-
-function filterVideos(category) {
-  const filtered = category === 'all' ? sharedVideos : sharedVideos.filter(v => v.category === category);
-  renderVideoGrid(filtered);
-}
-
-function renderVideoGrid(videos = sharedVideos) {
-  const grid = document.getElementById('videoGrid');
-  document.getElementById('videoCount').textContent = `${videos.length}개`;
-  
-  if (videos.length === 0) {
-    grid.innerHTML = `
-      <div class="empty-state" style="grid-column: 1 / -1;">
-        <div class="empty-state-icon">📹</div>
-        <div class="empty-state-title">영상이 없습니다</div>
-        <div class="empty-state-text">${isTrainerMode ? '위의 업로드 버튼을 눌러<br>운동 영상을 추가하세요' : '트레이너가 운동 영상을 업로드하면<br>여기에 표시됩니다'}</div>
-      </div>
-    `;
-    return;
-  }
-  
-  grid.innerHTML = videos.map(video => `
-    <div class="video-card" onclick="playVideo(${video.id})">
-      <div class="video-thumbnail">
-        ${video.thumbnail ? `<img src="${video.thumbnail}" alt="${video.title}">` : '<div class="video-thumbnail-icon">🏋️</div>'}
-        <div class="video-duration">${video.duration}</div>
-        <div class="video-play-overlay">▶</div>
-        ${isTrainerMode ? `
-          <div style="position: absolute; top: 8px; right: 8px; display: flex; gap: 4px;">
-            <button class="edit-video-btn" onclick="event.stopPropagation(); editVideo(${video.id})" style="width: 32px; height: 32px; background: rgba(124,58,237,0.9); border: none; border-radius: 50%; color: white; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; opacity: 0.8; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'" title="수정">✏️</button>
-            <button class="delete-video-btn" onclick="event.stopPropagation(); deleteVideo(${video.id})" style="width: 32px; height: 32px; background: rgba(255,51,102,0.9); border: none; border-radius: 50%; color: white; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; opacity: 0.8; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'" title="삭제">🗑️</button>
-          </div>
-        ` : ''}
-      </div>
-      <div class="video-info">
-        <div class="video-category">${getCategoryName(video.category)}</div>
-        <div class="video-title">${video.title}</div>
-      </div>
+    <div id="field_r2" style="margin-top:10px">
+      <div class="label">R2 Key</div><input id="f_r2key" class="input" value="${escapeHtml(v.r2_key||'')}" placeholder="예: videos/legs/squat.mp4"/>
+      <div class="help" style="margin-top:6px">설정에서 R2 Workers Base URL 입력 필요</div>
     </div>
-  `).join('');
-}
-
-async function deleteVideo(videoId) {
-  if (!confirm('이 영상을 삭제하시겠습니까?')) {
-    return;
-  }
-  
-  try {
-    await deleteVideoFromDB(videoId);
-    sharedVideos = sharedVideos.filter(v => v.id !== videoId);
-    renderVideoGrid();
-    showToast('🗑️ 영상이 삭제되었습니다');
-  } catch (err) {
-    console.error('Delete failed:', err);
-    showToast('❌ 삭제 실패');
-  }
-}
-
-let editingVideoId = null;
-
-function editVideo(videoId) {
-  const video = sharedVideos.find(v => v.id === videoId);
-  if (!video) return;
-  
-  editingVideoId = videoId;
-  
-  // Change modal title
-  document.getElementById('uploadModalTitle').textContent = '영상 정보 수정';
-  
-  // Hide file upload section
-  document.getElementById('fileSelectGroup').style.display = 'none';
-  
-  // Fill in existing data
-  document.getElementById('videoTitle').value = video.title;
-  document.getElementById('videoCategory').value = video.category;
-  
-  // Change button text
-  document.getElementById('uploadSubmitBtn').textContent = '수정 완료';
-  document.getElementById('uploadSubmitBtn').onclick = updateVideo;
-  
-  // Show modal
-  document.getElementById('uploadModal').classList.add('active');
-}
-
-async function updateVideo() {
-  if (!editingVideoId) return;
-  
-  const title = document.getElementById('videoTitle').value.trim();
-  if (!title) {
-    showToast('⚠️ 제목을 입력해주세요');
-    return;
-  }
-  
-  const category = document.getElementById('videoCategory').value;
-  
-  const video = sharedVideos.find(v => v.id === editingVideoId);
-  if (!video) return;
-  
-  // Update video info
-  video.title = title;
-  video.category = category;
-  
-  try {
-    // Save to IndexedDB
-    await saveVideoToDB(video);
-    
-    // Update UI
-    renderVideoGrid();
-    closeUploadModal();
-    showToast('✅ 영상 정보가 수정되었습니다');
-  } catch (err) {
-    console.error('Update failed:', err);
-    showToast('❌ 수정 실패');
-  }
-}
-
-function getCategoryName(cat) {
-  const names = { chest: '가슴', back: '등', shoulder: '어깨', arms: '팔', legs: '하체', core: '코어' };
-  return names[cat] || '전체';
-}
-
-function playVideo(videoId) {
-  currentVideo = sharedVideos.find(v => v.id === videoId);
-  if (!currentVideo) return;
-  
-  switchPage('player');
-  
-  videoElement = document.getElementById('videoElement');
-  const videoError = document.getElementById('videoError');
-  
-  // Hide error
-  if (videoError) videoError.style.display = 'none';
-  
-  // Clear previous source
-  videoElement.pause();
-  videoElement.removeAttribute('src');
-  videoElement.load();
-  
-  // If video doesn't have a URL, try to recreate from fileData
-  if (!currentVideo.videoUrl && currentVideo.fileData) {
-    try {
-      const blob = new Blob([currentVideo.fileData], { type: currentVideo.fileType || 'video/mp4' });
-      currentVideo.videoUrl = URL.createObjectURL(blob);
-    } catch (e) {
-      console.error('Failed to create video URL:', e);
-      if (videoError) {
-        videoError.style.display = 'block';
-      }
-      showToast('❌ 영상 로드 실패');
-      return;
-    }
-  }
-  
-  // Set new source
-  videoElement.src = currentVideo.videoUrl;
-  videoElement.preload = 'auto';
-  videoElement.playsInline = true;
-  
-  // Add error handler
-  videoElement.onerror = function(e) {
-    console.error('Video error:', videoElement.error);
-    if (videoError) videoError.style.display = 'block';
-    showToast('⚠️ 영상 재생 오류 - 브라우저가 지원하지 않는 형식일 수 있습니다');
-  };
-  
-  // Add loaded handler
-  videoElement.onloadeddata = function() {
-    console.log('Video loaded successfully');
-    showToast('✅ 영상 로드 완료');
-  };
-  
-  // Load video
-  videoElement.load();
-  
-  // Try to play after a short delay
-  setTimeout(() => {
-    const playPromise = videoElement.play();
-    if (playPromise !== undefined) {
-      playPromise
-        .then(() => {
-          console.log('Video playing');
-        })
-        .catch(error => {
-          console.log('Auto-play prevented:', error);
-          showToast('▶️ 재생 버튼을 눌러주세요');
-        });
-    }
-  }, 200);
-  
-  document.getElementById('playerTitle').textContent = currentVideo.title;
-  document.getElementById('playerCategory').textContent = getCategoryName(currentVideo.category);
-  document.getElementById('playerDuration').textContent = currentVideo.duration;
-  
-  resetTimer();
-  setCount = 0;
-  document.getElementById('setCount').textContent = setCount;
-  
-  loadRelatedVideos(currentVideo.category, currentVideo.id);
-  
-  document.querySelector('.page-content').scrollTop = 0;
-}
-
-function downloadVideo() {
-  if (!currentVideo) return;
-  
-  try {
-    const link = document.createElement('a');
-    link.href = currentVideo.videoUrl;
-    link.download = `${currentVideo.title}.mp4`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast('📥 영상 다운로드 시작');
-  } catch (e) {
-    showToast('❌ 다운로드 실패');
-  }
-}
-
-function loadRelatedVideos(category, excludeId) {
-  const related = sharedVideos.filter(v => v.category === category && v.id !== excludeId).slice(0, 4);
-  const relatedGrid = document.getElementById('relatedVideos');
-  
-  if (related.length === 0) {
-    relatedGrid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 20px; color: var(--text-secondary);">관련 영상이 없습니다</div>';
-    return;
-  }
-  
-  relatedGrid.innerHTML = related.map(video => `
-    <div class="video-card" onclick="playVideo(${video.id})">
-      <div class="video-thumbnail">
-        ${video.thumbnail ? `<img src="${video.thumbnail}" alt="${video.title}">` : '<div class="video-thumbnail-icon">🏋️</div>'}
-        <div class="video-duration">${video.duration}</div>
-        <div class="video-play-overlay">▶</div>
-      </div>
-      <div class="video-info">
-        <div class="video-category">${getCategoryName(video.category)}</div>
-        <div class="video-title">${video.title}</div>
-      </div>
+    <div id="field_yt" style="margin-top:10px">
+      <div class="label">YouTube ID 또는 URL</div><input id="f_ytid" class="input" value="${escapeHtml(v.yt_id||'')}" placeholder="예: dQw4w9WgXcQ 또는 https://youtu.be/..."/>
+      <div class="help" style="margin-top:6px">비공개(초대형): 초대 계정 로그인 필수</div>
     </div>
-  `).join('');
+    <div style="margin-top:10px">
+      <div class="label">썸네일 URL(선택)</div><input id="f_thumb" class="input" value="${escapeHtml(v.thumb||'')}" placeholder="https://.../thumb.jpg"/>
+    </div>
+    <div style="margin-top:10px">
+      <div class="label">설명(선택)</div><textarea id="f_desc" class="textarea" placeholder="코칭 포인트">${escapeHtml(v.descr||'')}</textarea>
+    </div>
+  `;
+}
+function toggleSrcFields(){
+  const src=document.getElementById('f_src')?.value;
+  const fUrl=$('field_url'), fR2=$('field_r2'), fYt=$('field_yt');
+  if(!src||!fUrl||!fR2||!fYt) return;
+  fUrl.style.display = (src==='mp4'||src==='hls')?'block':'none';
+  fR2.style.display  = (src==='r2')?'block':'none';
+  fYt.style.display  = (src==='youtube')?'block':'none';
+}
+async function submitVideo(id=null){
+  const title=$('f_title').value.trim();
+  const cat=$('f_cat').value;
+  const src_type=$('f_src').value;
+  const url=document.getElementById('f_url')?document.getElementById('f_url').value.trim():'';
+  const r2_key=document.getElementById('f_r2key')?document.getElementById('f_r2key').value.trim():'';
+  let yt_id=document.getElementById('f_ytid')?document.getElementById('f_ytid').value.trim():'';
+  yt_id = extractYouTubeId(yt_id) || yt_id;
+  const thumb=$('f_thumb').value.trim();
+  const descr=$('f_desc').value.trim();
+  if(!title) return toast('⚠️ 제목');
+  if((src_type==='mp4'||src_type==='hls') && !url) return toast('⚠️ URL');
+  if(src_type==='youtube' && !yt_id) return toast('⚠️ YouTube');
+  if(src_type==='r2' && !r2_key) return toast('⚠️ R2 Key');
+  try{
+    await callEdge('videos','POST',{ id,title,cat,src_type,url,r2_key,yt_id,thumb,descr });
+    closeModal(); await refreshVideos(); toast('✅ 저장');
+  }catch(e){ toast('❌ 저장 실패'); }
+}
+async function delVideo(id){
+  if(!confirm('삭제할까요?')) return;
+  try{ await callEdge(`videos?id=${encodeURIComponent(id)}`,'DELETE'); await refreshVideos(); toast('🗑️ 삭제'); }
+  catch(e){ toast('❌ 삭제 실패'); }
 }
 
-// ══════════════════════════════ TIMER & SETS ══════════════════════════════
-function toggleTimer() {
-  timerRunning = !timerRunning;
-  const btn = document.getElementById('timerBtn');
-  
-  if (timerRunning) {
-    btn.textContent = '정지';
-    runTimer();
-  } else {
-    btn.textContent = '시작';
-    if (timerInterval) clearInterval(timerInterval);
-  }
-}
-
-function runTimer() {
-  timerInterval = setInterval(() => {
-    if (timerSeconds > 0) {
-      timerSeconds--;
-      updateTimerDisplay();
-    } else {
-      if (currentPhase === 'work') {
-        currentPhase = 'rest';
-        timerSeconds = 30;
-        showToast('🎉 세트 완료! 30초 휴식');
-        playBeep();
-      } else {
-        currentPhase = 'work';
-        timerSeconds = 45;
-        showToast('💪 다음 세트 시작!');
-        playBeep();
-      }
-      updateTimerDisplay();
-    }
-  }, 1000);
-}
-
-function updateTimerDisplay() {
-  const mins = Math.floor(timerSeconds / 60);
-  const secs = timerSeconds % 60;
-  document.getElementById('timerDisplay').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
-function resetTimer() {
-  if (timerInterval) clearInterval(timerInterval);
-  timerRunning = false;
-  timerSeconds = 45;
-  currentPhase = 'work';
-  document.getElementById('timerBtn').textContent = '시작';
-  updateTimerDisplay();
-}
-
-function incrementSet() {
-  setCount++;
-  totalSets++;
-  document.getElementById('setCount').textContent = setCount;
-  document.getElementById('totalSets').textContent = totalSets;
-  
-  const record = {
-    videoId: currentVideo?.id,
-    videoTitle: currentVideo?.title,
-    category: currentVideo?.category,
-    date: new Date().toISOString()
-  };
-  myRecords.push(record);
-  
-  saveData();
-  showToast(`✅ ${setCount}세트 완료!`);
-}
-
-function playBeep() {
-  try {
-    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    const oscillator = audioContext.createOscillator();
-    const gainNode = audioContext.createGain();
-    oscillator.connect(gainNode);
-    gainNode.connect(audioContext.destination);
-    oscillator.frequency.value = 800;
-    oscillator.type = 'sine';
-    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
-    oscillator.start(audioContext.currentTime);
-    oscillator.stop(audioContext.currentTime + 0.5);
-  } catch(e) {}
-}
-
-// ══════════════════════════════ NAVIGATION ══════════════════════════════
-function switchPage(pageName) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById(pageName + 'Page').classList.add('active');
-  
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  if (pageName !== 'player') {
-    event?.currentTarget?.classList.add('active');
-  }
-  
-  if (pageName !== 'player' && videoElement) {
-    videoElement.pause();
-  }
-}
-
-// ══════════════════════════════ DATA PERSISTENCE ══════════════════════════════
-
-// IndexedDB for persistent video storage
-let db = null;
-
-function initDB() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('FitStreamDB', 1);
-    
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      db = request.result;
-      resolve(db);
-    };
-    
-    request.onupgradeneeded = (event) => {
-      const database = event.target.result;
-      
-      // Create videos object store
-      if (!database.objectStoreNames.contains('videos')) {
-        const videoStore = database.createObjectStore('videos', { keyPath: 'id' });
-        videoStore.createIndex('category', 'category', { unique: false });
-        videoStore.createIndex('uploadDate', 'uploadDate', { unique: false });
-      }
-      
-      // Create records object store
-      if (!database.objectStoreNames.contains('records')) {
-        database.createObjectStore('records', { keyPath: 'id', autoIncrement: true });
-      }
-    };
-  });
-}
-
-function saveVideoToDB(video) {
-  return new Promise((resolve, reject) => {
-    if (!db) {
-      reject(new Error('Database not initialized'));
-      return;
-    }
-    
-    const transaction = db.transaction(['videos'], 'readwrite');
-    const store = transaction.objectStore('videos');
-    const request = store.put(video);
-    
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function getAllVideosFromDB() {
-  return new Promise((resolve, reject) => {
-    if (!db) {
-      reject(new Error('Database not initialized'));
-      return;
-    }
-    
-    const transaction = db.transaction(['videos'], 'readonly');
-    const store = transaction.objectStore('videos');
-    const request = store.getAll();
-    
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function deleteVideoFromDB(videoId) {
-  return new Promise((resolve, reject) => {
-    if (!db) {
-      reject(new Error('Database not initialized'));
-      return;
-    }
-    
-    const transaction = db.transaction(['videos'], 'readwrite');
-    const store = transaction.objectStore('videos');
-    const request = store.delete(videoId);
-    
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function saveData() {
-  try {
-    localStorage.setItem('fitstream_records', JSON.stringify(myRecords));
-    localStorage.setItem('fitstream_totalSets', totalSets.toString());
-  } catch (e) {
-    console.error('Save error:', e);
-  }
-}
-
-async function loadData() {
-  try {
-    // Load videos from IndexedDB
-    const videos = await getAllVideosFromDB();
-    if (videos && videos.length > 0) {
-      sharedVideos = videos;
-      // Recreate Blob URLs from stored file data
-      sharedVideos.forEach(video => {
-        if (video.fileData) {
-          try {
-            const blob = new Blob([video.fileData], { type: video.fileType || 'video/mp4' });
-            video.videoUrl = URL.createObjectURL(blob);
-          } catch (e) {
-            console.error('Failed to create blob URL for video:', video.id, e);
+/* ===== Codes ===== */
+async function loadCodes(){
+  try{
+    const j=await callEdge('codes','GET');
+    const rows=(j.codes||[]).map(c=>`
+      <tr>
+        <td class="mono">${c.code_hash_masked}</td>
+        <td>${c.role}</td>
+        <td>${escapeHtml(c.label||'')}</td>
+        <td>${c.is_active?'✅':'⛔'}</td>
+        <td>
+          ${c.is_active
+            ? `<button class="btn danger small" onclick="disableCode('${c.code_hash}')">비활성</button>`
+            : `<button class="btn small" onclick="enableCode('${c.code_hash}')">활성</button>`
           }
-        }
-      });
-      showToast(`📹 ${videos.length}개 영상 로드됨`);
-    }
-    
-    // Load records from localStorage
-    const records = localStorage.getItem('fitstream_records');
-    if (records) myRecords = JSON.parse(records);
-    
-    const sets = localStorage.getItem('fitstream_totalSets');
-    if (sets) {
-      totalSets = parseInt(sets);
-      if (document.getElementById('totalSets')) {
-        document.getElementById('totalSets').textContent = totalSets;
-      }
-    }
-  } catch (e) {
-    console.error('Load error:', e);
-    showToast('⚠️ 데이터 로드 실패: ' + e.message);
+        </td>
+      </tr>`).join('');
+    $('codesTable').innerHTML = `
+      <table>
+        <thead><tr><th>hash</th><th>role</th><th>label</th><th>상태</th><th>작업</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="5">코드 없음</td></tr>`}</tbody>
+      </table>`;
+  }catch(e){ $('codesTable').textContent='❌ 불러오기 실패'; }
+}
+async function createCode(){
+  const code=$('c_code').value.trim();
+  const role=$('c_role').value;
+  const label=$('c_label').value.trim();
+  if(!code) return toast('⚠️ 코드 입력');
+  try{
+    await callEdge('codes','POST',{ code, role, label });
+    $('c_code').value=''; toast('✅ 생성');
+    loadCodes();
+  }catch(e){ toast('❌ 생성 실패'); }
+}
+async function disableCode(hash){ try{ await callEdge('codes/disable','POST',{ code_hash: hash }); toast('⛔ 비활성'); loadCodes(); }catch(e){ toast('❌ 실패'); } }
+async function enableCode(hash){ try{ await callEdge('codes/enable','POST',{ code_hash: hash }); toast('✅ 활성'); loadCodes(); }catch(e){ toast('❌ 실패'); } }
+
+/* ===== Members / Activity ===== */
+async function loadMembers(){
+  try{
+    const j=await callEdge('members','GET');
+    const rows=(j.members||[]).map(m=>`<tr><td class="mono">${m.member_key}</td><td>${escapeHtml(m.nick)}</td><td class="mono">${m.updated_at}</td></tr>`).join('');
+    $('membersBox').innerHTML = `
+      <div class="help" style="margin-bottom:8px">• user_state 기준(최근 업데이트 순)</div>
+      <table><thead><tr><th>member_key</th><th>nick</th><th>updated_at</th></tr></thead><tbody>${rows||`<tr><td colspan="3">없음</td></tr>`}</tbody></table>`;
+  }catch(e){ $('membersBox').textContent='❌ 회원 불러오기 실패'; }
+}
+async function loadActivity(){
+  try{
+    const j=await callEdge('activity?limit=80','GET');
+    const rows=(j.activity||[]).map(a=>`<tr><td class="mono">${a.created_at}</td><td>${escapeHtml(a.nick)}</td><td>${a.action}</td><td class="mono">${a.vid_id||''}</td></tr>`).join('');
+    $('membersBox').innerHTML = `
+      <div class="help" style="margin-bottom:8px">• 최근 활동(activity_log)</div>
+      <table><thead><tr><th>time</th><th>nick</th><th>action</th><th>vid</th></tr></thead><tbody>${rows||`<tr><td colspan="4">없음</td></tr>`}</tbody></table>`;
+  }catch(e){ $('membersBox').textContent='❌ 활동 불러오기 실패'; }
+}
+
+/* ===== Navigation ===== */
+function go(name, internal=false){
+  ['home','player','records','settings'].forEach(p=>{ const el=$(p+'Page'); if(el) el.style.display = (p===name)?'block':'none'; });
+  document.querySelectorAll('.navItem').forEach(n=>n.classList.remove('active'));
+  if (internal){
+    const idx = {home:0, records:1, settings:2}[name];
+    if (idx!=null) document.querySelectorAll('.navItem')[idx].classList.add('active');
   }
+  if (name!=='player') destroyPlayer();
 }
 
-function formatDuration(seconds) {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${String(secs).padStart(2, '0')}`;
-}
-
-// ══════════════════════════════ UI HELPERS ══════════════════════════════
-function showToast(message) {
-  const toast = document.getElementById('toast');
-  toast.textContent = message;
-  toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 3000);
-}
-
-// ══════════════════════════════ INIT ══════════════════════════════════
-if (checkAuth()) {
-  document.getElementById('loginScreen').style.display = 'none';
-  document.getElementById('mainApp').style.display = 'block';
-  
-  // Initialize IndexedDB first, then load data
-  initDB()
-    .then(() => {
-      console.log('IndexedDB initialized');
-      return loadData();
-    })
-    .then(() => {
-      initApp();
-    })
-    .catch(err => {
-      console.error('Initialization error:', err);
-      showToast('⚠️ 데이터베이스 초기화 실패');
-      initApp();
-    });
+/* ===== Boot ===== */
+loadSession();
+loadSettings();
+if (state.session){
+  if(assertConfig()){
+    showApp();
+    bootAfterLogin();
+  } else {
+    $('loginScreen').style.display='flex';
+  }
 } else {
-  document.getElementById('loginScreen').style.display = 'flex';
-  document.getElementById('mainApp').style.display = 'none';
+  $('loginScreen').style.display='flex';
+  setTimeout(()=>{ try{$('nick').focus()}catch(e){} }, 80);
 }
 </script>
-
 </body>
 </html>
+
