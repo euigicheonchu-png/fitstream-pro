@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -380,11 +381,11 @@ function logout() {
 <div class="modal" id="uploadModal">
   <div class="modal-content">
     <div class="modal-header">
-      <div class="modal-title">운동 영상 업로드</div>
+      <div class="modal-title" id="uploadModalTitle">운동 영상 업로드</div>
       <div class="modal-close" onclick="closeUploadModal()">✕</div>
     </div>
     <div class="modal-body">
-      <div class="form-group">
+      <div class="form-group" id="fileSelectGroup">
         <label class="form-label">영상 파일</label>
         <div class="file-input-wrapper">
           <input type="file" id="videoFile" accept="video/*" onchange="handleVideoSelect(event)">
@@ -411,7 +412,7 @@ function logout() {
     </div>
     <div class="modal-footer">
       <button class="modal-btn modal-btn-secondary" onclick="closeUploadModal()">취소</button>
-      <button class="modal-btn modal-btn-primary" onclick="uploadVideo()">업로드</button>
+      <button class="modal-btn modal-btn-primary" id="uploadSubmitBtn" onclick="uploadVideo()">업로드</button>
     </div>
   </div>
 </div>
@@ -442,8 +443,19 @@ function attemptLogin() {
   if (login(code)) {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('mainApp').style.display = 'block';
-    initApp();
-    showToast(isTrainerMode ? '👨‍🏫 트레이너 모드로 로그인' : '👤 회원 모드로 로그인');
+    
+    // Initialize IndexedDB and load data
+    initDB()
+      .then(() => loadData())
+      .then(() => {
+        initApp();
+        showToast(isTrainerMode ? '👨‍🏫 트레이너 모드로 로그인' : '👤 회원 모드로 로그인');
+      })
+      .catch(err => {
+        console.error('Init error:', err);
+        initApp();
+        showToast(isTrainerMode ? '👨‍🏫 트레이너 모드로 로그인' : '👤 회원 모드로 로그인');
+      });
   } else {
     document.getElementById('loginError').style.display = 'block';
     document.getElementById('accessCode').value = '';
@@ -494,6 +506,13 @@ function closeUploadModal() {
   document.getElementById('videoTitle').value = '';
   document.getElementById('fileInputText').textContent = '영상 파일 선택';
   selectedFile = null;
+  
+  // Reset edit mode
+  editingVideoId = null;
+  document.getElementById('uploadModalTitle').textContent = '운동 영상 업로드';
+  document.getElementById('fileSelectGroup').style.display = 'block';
+  document.getElementById('uploadSubmitBtn').textContent = '업로드';
+  document.getElementById('uploadSubmitBtn').onclick = uploadVideo;
 }
 
 function handleVideoSelect(event) {
@@ -527,66 +546,87 @@ function uploadVideo() {
   const category = document.getElementById('videoCategory').value;
   const sizeInMB = selectedFile.size / (1024 * 1024);
   
-  showToast('📤 업로드 중...');
+  showToast('📤 영상 업로드 중...');
   
-  // Create Blob URL instead of Base64
-  const blobUrl = URL.createObjectURL(selectedFile);
+  // Read file as ArrayBuffer for IndexedDB storage
+  const reader = new FileReader();
   
-  const newVideo = {
-    id: Date.now(),
-    title: title,
-    category: category,
-    videoUrl: blobUrl,  // Blob URL instead of Base64
-    videoFile: selectedFile,  // Store file reference
-    duration: '0:00',
-    uploadedBy: 'trainer',
-    uploadDate: new Date().toISOString(),
-    thumbnail: null,
-    fileSize: sizeInMB.toFixed(1) + 'MB',
-    fileName: selectedFile.name
-  };
-  
-  sharedVideos.push(newVideo);
-  renderVideoGrid();
-  closeUploadModal();
-  showToast('🎉 영상 업로드 완료!');
-  
-  // Get metadata
-  const video = document.createElement('video');
-  video.muted = true;
-  video.preload = 'metadata';
-  video.src = blobUrl;
-  
-  video.onloadedmetadata = function() {
-    if (video.duration && isFinite(video.duration)) {
-      newVideo.duration = formatDuration(video.duration);
+  reader.onload = async function(e) {
+    const fileData = e.target.result;
+    const blob = new Blob([fileData], { type: selectedFile.type });
+    const blobUrl = URL.createObjectURL(blob);
+    
+    const newVideo = {
+      id: Date.now(),
+      title: title,
+      category: category,
+      videoUrl: blobUrl,
+      fileData: fileData,  // Store file data for persistence
+      fileType: selectedFile.type,
+      duration: '0:00',
+      uploadedBy: 'trainer',
+      uploadDate: new Date().toISOString(),
+      thumbnail: null,
+      fileSize: sizeInMB.toFixed(1) + 'MB',
+      fileName: selectedFile.name
+    };
+    
+    // Save to IndexedDB
+    try {
+      await saveVideoToDB(newVideo);
+      sharedVideos.push(newVideo);
       renderVideoGrid();
+      closeUploadModal();
+      showToast('🎉 영상 업로드 완료! (영구 저장됨)');
+    } catch (err) {
+      console.error('Save to DB failed:', err);
+      showToast('❌ 저장 실패: ' + err.message);
+      return;
     }
     
-    // Generate thumbnail
-    if (video.duration > 0) {
-      video.currentTime = Math.min(1, video.duration / 3);
-    }
+    // Get metadata
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'metadata';
+    video.src = blobUrl;
+    
+    video.onloadedmetadata = async function() {
+      if (video.duration && isFinite(video.duration)) {
+        newVideo.duration = formatDuration(video.duration);
+        await saveVideoToDB(newVideo);
+        renderVideoGrid();
+      }
+      
+      if (video.duration > 0) {
+        video.currentTime = Math.min(1, video.duration / 3);
+      }
+    };
+    
+    video.onseeked = async function() {
+      try {
+        const canvas = document.createElement('canvas');
+        const aspectRatio = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16/9;
+        canvas.width = 320;
+        canvas.height = 320 / aspectRatio;
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        newVideo.thumbnail = canvas.toDataURL('image/jpeg', 0.6);
+        await saveVideoToDB(newVideo);
+        renderVideoGrid();
+      } catch (e) {
+        console.log('Thumbnail failed');
+      }
+    };
+    
+    video.onerror = function(e) {
+      console.error('Video metadata error:', e);
+    };
   };
   
-  video.onseeked = function() {
-    try {
-      const canvas = document.createElement('canvas');
-      const aspectRatio = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16/9;
-      canvas.width = 320;
-      canvas.height = 320 / aspectRatio;
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      newVideo.thumbnail = canvas.toDataURL('image/jpeg', 0.6);
-      renderVideoGrid();
-    } catch (e) {
-      console.log('Thumbnail failed');
-    }
+  reader.onerror = function() {
+    showToast('❌ 파일 읽기 실패');
   };
   
-  video.onerror = function(e) {
-    console.error('Video metadata error:', e);
-    showToast('⚠️ 영상 정보를 읽을 수 없습니다 (재생은 가능할 수 있습니다)');
-  };
+  reader.readAsArrayBuffer(selectedFile);
 }
 
 function filterVideos(category) {
@@ -615,6 +655,12 @@ function renderVideoGrid(videos = sharedVideos) {
         ${video.thumbnail ? `<img src="${video.thumbnail}" alt="${video.title}">` : '<div class="video-thumbnail-icon">🏋️</div>'}
         <div class="video-duration">${video.duration}</div>
         <div class="video-play-overlay">▶</div>
+        ${isTrainerMode ? `
+          <div style="position: absolute; top: 8px; right: 8px; display: flex; gap: 4px;">
+            <button class="edit-video-btn" onclick="event.stopPropagation(); editVideo(${video.id})" style="width: 32px; height: 32px; background: rgba(124,58,237,0.9); border: none; border-radius: 50%; color: white; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; opacity: 0.8; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'" title="수정">✏️</button>
+            <button class="delete-video-btn" onclick="event.stopPropagation(); deleteVideo(${video.id})" style="width: 32px; height: 32px; background: rgba(255,51,102,0.9); border: none; border-radius: 50%; color: white; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; opacity: 0.8; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'" title="삭제">🗑️</button>
+          </div>
+        ` : ''}
       </div>
       <div class="video-info">
         <div class="video-category">${getCategoryName(video.category)}</div>
@@ -622,6 +668,80 @@ function renderVideoGrid(videos = sharedVideos) {
       </div>
     </div>
   `).join('');
+}
+
+async function deleteVideo(videoId) {
+  if (!confirm('이 영상을 삭제하시겠습니까?')) {
+    return;
+  }
+  
+  try {
+    await deleteVideoFromDB(videoId);
+    sharedVideos = sharedVideos.filter(v => v.id !== videoId);
+    renderVideoGrid();
+    showToast('🗑️ 영상이 삭제되었습니다');
+  } catch (err) {
+    console.error('Delete failed:', err);
+    showToast('❌ 삭제 실패');
+  }
+}
+
+let editingVideoId = null;
+
+function editVideo(videoId) {
+  const video = sharedVideos.find(v => v.id === videoId);
+  if (!video) return;
+  
+  editingVideoId = videoId;
+  
+  // Change modal title
+  document.getElementById('uploadModalTitle').textContent = '영상 정보 수정';
+  
+  // Hide file upload section
+  document.getElementById('fileSelectGroup').style.display = 'none';
+  
+  // Fill in existing data
+  document.getElementById('videoTitle').value = video.title;
+  document.getElementById('videoCategory').value = video.category;
+  
+  // Change button text
+  document.getElementById('uploadSubmitBtn').textContent = '수정 완료';
+  document.getElementById('uploadSubmitBtn').onclick = updateVideo;
+  
+  // Show modal
+  document.getElementById('uploadModal').classList.add('active');
+}
+
+async function updateVideo() {
+  if (!editingVideoId) return;
+  
+  const title = document.getElementById('videoTitle').value.trim();
+  if (!title) {
+    showToast('⚠️ 제목을 입력해주세요');
+    return;
+  }
+  
+  const category = document.getElementById('videoCategory').value;
+  
+  const video = sharedVideos.find(v => v.id === editingVideoId);
+  if (!video) return;
+  
+  // Update video info
+  video.title = title;
+  video.category = category;
+  
+  try {
+    // Save to IndexedDB
+    await saveVideoToDB(video);
+    
+    // Update UI
+    renderVideoGrid();
+    closeUploadModal();
+    showToast('✅ 영상 정보가 수정되었습니다');
+  } catch (err) {
+    console.error('Update failed:', err);
+    showToast('❌ 수정 실패');
+  }
 }
 
 function getCategoryName(cat) {
@@ -639,12 +759,27 @@ function playVideo(videoId) {
   const videoError = document.getElementById('videoError');
   
   // Hide error
-  videoError.style.display = 'none';
+  if (videoError) videoError.style.display = 'none';
   
   // Clear previous source
   videoElement.pause();
   videoElement.removeAttribute('src');
   videoElement.load();
+  
+  // If video doesn't have a URL, try to recreate from fileData
+  if (!currentVideo.videoUrl && currentVideo.fileData) {
+    try {
+      const blob = new Blob([currentVideo.fileData], { type: currentVideo.fileType || 'video/mp4' });
+      currentVideo.videoUrl = URL.createObjectURL(blob);
+    } catch (e) {
+      console.error('Failed to create video URL:', e);
+      if (videoError) {
+        videoError.style.display = 'block';
+      }
+      showToast('❌ 영상 로드 실패');
+      return;
+    }
+  }
   
   // Set new source
   videoElement.src = currentVideo.videoUrl;
@@ -654,7 +789,7 @@ function playVideo(videoId) {
   // Add error handler
   videoElement.onerror = function(e) {
     console.error('Video error:', videoElement.error);
-    videoError.style.display = 'block';
+    if (videoError) videoError.style.display = 'block';
     showToast('⚠️ 영상 재생 오류 - 브라우저가 지원하지 않는 형식일 수 있습니다');
   };
   
@@ -836,56 +971,129 @@ function switchPage(pageName) {
 }
 
 // ══════════════════════════════ DATA PERSISTENCE ══════════════════════════════
+
+// IndexedDB for persistent video storage
+let db = null;
+
+function initDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('FitStreamDB', 1);
+    
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      db = request.result;
+      resolve(db);
+    };
+    
+    request.onupgradeneeded = (event) => {
+      const database = event.target.result;
+      
+      // Create videos object store
+      if (!database.objectStoreNames.contains('videos')) {
+        const videoStore = database.createObjectStore('videos', { keyPath: 'id' });
+        videoStore.createIndex('category', 'category', { unique: false });
+        videoStore.createIndex('uploadDate', 'uploadDate', { unique: false });
+      }
+      
+      // Create records object store
+      if (!database.objectStoreNames.contains('records')) {
+        database.createObjectStore('records', { keyPath: 'id', autoIncrement: true });
+      }
+    };
+  });
+}
+
+function saveVideoToDB(video) {
+  return new Promise((resolve, reject) => {
+    if (!db) {
+      reject(new Error('Database not initialized'));
+      return;
+    }
+    
+    const transaction = db.transaction(['videos'], 'readwrite');
+    const store = transaction.objectStore('videos');
+    const request = store.put(video);
+    
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function getAllVideosFromDB() {
+  return new Promise((resolve, reject) => {
+    if (!db) {
+      reject(new Error('Database not initialized'));
+      return;
+    }
+    
+    const transaction = db.transaction(['videos'], 'readonly');
+    const store = transaction.objectStore('videos');
+    const request = store.getAll();
+    
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function deleteVideoFromDB(videoId) {
+  return new Promise((resolve, reject) => {
+    if (!db) {
+      reject(new Error('Database not initialized'));
+      return;
+    }
+    
+    const transaction = db.transaction(['videos'], 'readwrite');
+    const store = transaction.objectStore('videos');
+    const request = store.delete(videoId);
+    
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+}
+
 function saveData() {
   try {
-    // Note: Blob URLs don't persist across page reloads
-    // Only save metadata, not the video URLs
-    const videoMetadata = sharedVideos.map(v => ({
-      id: v.id,
-      title: v.title,
-      category: v.category,
-      duration: v.duration,
-      uploadedBy: v.uploadedBy,
-      uploadDate: v.uploadDate,
-      thumbnail: v.thumbnail,
-      fileSize: v.fileSize,
-      fileName: v.fileName
-    }));
-    
-    localStorage.setItem('fitstream_video_metadata', JSON.stringify(videoMetadata));
     localStorage.setItem('fitstream_records', JSON.stringify(myRecords));
     localStorage.setItem('fitstream_totalSets', totalSets.toString());
-    
-    showToast('💾 데이터 저장됨');
   } catch (e) {
     console.error('Save error:', e);
-    showToast('⚠️ 저장 실패');
   }
 }
 
-function loadData() {
+async function loadData() {
   try {
-    // Note: Videos uploaded via Blob URL will NOT persist across page reloads
-    // This is a limitation of browser storage
-    const metadata = localStorage.getItem('fitstream_video_metadata');
-    if (metadata) {
-      const videoList = JSON.parse(metadata);
-      // Show info that videos need to be re-uploaded
-      if (videoList.length > 0 && sharedVideos.length === 0) {
-        showToast(`ℹ️ ${videoList.length}개 영상 정보 발견\n\n영상 파일은 페이지 새로고침 시 다시 업로드해야 합니다`);
-      }
+    // Load videos from IndexedDB
+    const videos = await getAllVideosFromDB();
+    if (videos && videos.length > 0) {
+      sharedVideos = videos;
+      // Recreate Blob URLs from stored file data
+      sharedVideos.forEach(video => {
+        if (video.fileData) {
+          try {
+            const blob = new Blob([video.fileData], { type: video.fileType || 'video/mp4' });
+            video.videoUrl = URL.createObjectURL(blob);
+          } catch (e) {
+            console.error('Failed to create blob URL for video:', video.id, e);
+          }
+        }
+      });
+      showToast(`📹 ${videos.length}개 영상 로드됨`);
     }
     
+    // Load records from localStorage
     const records = localStorage.getItem('fitstream_records');
     if (records) myRecords = JSON.parse(records);
     
     const sets = localStorage.getItem('fitstream_totalSets');
     if (sets) {
       totalSets = parseInt(sets);
-      document.getElementById('totalSets').textContent = totalSets;
+      if (document.getElementById('totalSets')) {
+        document.getElementById('totalSets').textContent = totalSets;
+      }
     }
   } catch (e) {
     console.error('Load error:', e);
+    showToast('⚠️ 데이터 로드 실패: ' + e.message);
   }
 }
 
@@ -907,7 +1115,21 @@ function showToast(message) {
 if (checkAuth()) {
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('mainApp').style.display = 'block';
-  initApp();
+  
+  // Initialize IndexedDB first, then load data
+  initDB()
+    .then(() => {
+      console.log('IndexedDB initialized');
+      return loadData();
+    })
+    .then(() => {
+      initApp();
+    })
+    .catch(err => {
+      console.error('Initialization error:', err);
+      showToast('⚠️ 데이터베이스 초기화 실패');
+      initApp();
+    });
 } else {
   document.getElementById('loginScreen').style.display = 'flex';
   document.getElementById('mainApp').style.display = 'none';
