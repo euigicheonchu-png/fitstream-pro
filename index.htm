@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -436,18 +437,19 @@ async function login(){
   if(!nick||!code){ $('loginError').style.display='block'; return; }
 
   try{
-    const r = await fetch(`${SUPABASE_FUNCTION_BASE}/login`, {
+    const r = await fetch(`${SUPABASE_FUNCTION_BASE}/verify-code`, {
       method:'POST',
       headers:{ 'Content-Type':'application/json', 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'apikey': SUPABASE_ANON_KEY },
-      body: JSON.stringify({ nick, code })
+      body: JSON.stringify({ code })
     });
     const j = await r.json();
-    if(!j.ok) throw new Error(j.error||'bad_code');
-    saveSession({ token:j.token, role:j.role, nick, memberKey:j.memberKey });
+    if(!r.ok || !j.token) throw new Error(j.error||'bad_code');
+    saveSession({ token:j.token, role:j.role, codeId:j.codeId, label:j.label, nick });
     showApp();
     await bootAfterLogin();
     toast(state.isTrainer?'👨‍🏫 트레이너':'👤 회원');
   }catch(e){
+    console.error('Login error:', e);
     $('loginError').style.display='block';
     $('accessCode').value='';
   }
@@ -518,7 +520,7 @@ async function bootAfterLogin(){
 /* ===== Server sync ===== */
 async function refreshVideos(){
   try{
-    const j = await callEdge('videos','GET');
+    const j = await callEdge('list-videos','GET');
     state.videos = j.videos || [];
     localStorage.setItem(LS.cache_videos, JSON.stringify(state.videos));
     renderVideos();
@@ -530,10 +532,10 @@ async function refreshVideos(){
 }
 async function loadUserState(){
   try{
-    const j = await callEdge('me','GET');
+    const j = await callEdge('user-state','GET');
     if (j.state){
       state.userState = {
-        progress: j.state.progress || {},
+        progress: j.state.video_progress || {},
         records: j.state.records || [],
         notes: j.state.notes || {},
         resume: j.state.resume || {}
@@ -547,17 +549,9 @@ async function loadUserState(){
 }
 async function syncNow(){
   try{
-    const payload = { nick: state.session.nick, ...state.userState };
-    const j = await callEdge('me','POST', payload);
-    if (j.state){
-      state.userState = {
-        progress: j.state.progress || {},
-        records: j.state.records || [],
-        notes: j.state.notes || {},
-        resume: j.state.resume || {}
-      };
-      localStorage.setItem(LS.shadow, JSON.stringify(state.userState));
-    }
+    const payload = { codeId: state.session.codeId, videoProgress: state.userState.progress };
+    await callEdge('save-progress','POST', payload);
+    localStorage.setItem(LS.shadow, JSON.stringify(state.userState));
     await logEvent('sync', null, {});
     renderStats();
     toast('✅ 서버 동기화 완료');
@@ -566,7 +560,7 @@ async function syncNow(){
   }
 }
 async function logEvent(action, vidId, meta){
-  try{ await callEdge('log','POST', { action, vid_id: vidId, meta }); }catch(e){}
+  try{ await callEdge('log-activity','POST', { codeId: state.session?.codeId, action, video_id: vidId, details: meta }); }catch(e){}
 }
 
 /* ===== Player ===== */
@@ -662,7 +656,6 @@ async function play(id){
     } else if (v.src_type==='r2'){
       const base = (state.settings.r2Base||'').trim().replace(/\/+$/,'');
       if (!base) throw new Error('r2_base_missing');
-      // Expect worker endpoint: POST /api/sign { key } -> { playUrl }
       const r = await fetch(`${base}/api/sign`, {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
@@ -750,8 +743,8 @@ function openModal(mode, id){
   if (mode==='codes'){
     $('modalTitle').textContent='접속 코드 관리(서버)';
     body.innerHTML = `
-      <div class="label">새 코드 생성</div>
-      <input id="c_code" class="input" placeholder="예: pt2026a" />
+      <div class="label">라벨</div>
+      <input id="c_label" class="input" placeholder="예: 김철수_2026" />
       <div style="height:8px"></div>
       <div class="row" style="gap:10px;display:flex">
         <div style="flex:1">
@@ -759,8 +752,8 @@ function openModal(mode, id){
           <select id="c_role" class="select"><option value="member">member</option><option value="trainer">trainer</option></select>
         </div>
         <div style="flex:1">
-          <div class="label">라벨</div>
-          <input id="c_label" class="input" placeholder="예: 1호회원" />
+          <div class="label">유효기간(일)</div>
+          <input id="c_days" class="input" type="number" placeholder="30" />
         </div>
       </div>
       <div class="btnbar" style="margin-top:10px">
@@ -865,58 +858,63 @@ async function delVideo(id){
 /* ===== Codes ===== */
 async function loadCodes(){
   try{
-    const j=await callEdge('codes','GET');
+    const j=await callEdge('list-codes','GET');
     const rows=(j.codes||[]).map(c=>`
       <tr>
-        <td class="mono">${c.code_hash_masked}</td>
-        <td>${c.role}</td>
         <td>${escapeHtml(c.label||'')}</td>
+        <td>${c.role}</td>
         <td>${c.is_active?'✅':'⛔'}</td>
         <td>
           ${c.is_active
-            ? `<button class="btn danger small" onclick="disableCode('${c.code_hash}')">비활성</button>`
-            : `<button class="btn small" onclick="enableCode('${c.code_hash}')">활성</button>`
+            ? `<button class="btn danger small" onclick="toggleCode(${c.id},false)">비활성</button>`
+            : `<button class="btn small" onclick="toggleCode(${c.id},true)">활성</button>`
           }
         </td>
       </tr>`).join('');
     $('codesTable').innerHTML = `
       <table>
-        <thead><tr><th>hash</th><th>role</th><th>label</th><th>상태</th><th>작업</th></tr></thead>
-        <tbody>${rows || `<tr><td colspan="5">코드 없음</td></tr>`}</tbody>
+        <thead><tr><th>label</th><th>role</th><th>상태</th><th>작업</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="4">코드 없음</td></tr>`}</tbody>
       </table>`;
   }catch(e){ $('codesTable').textContent='❌ 불러오기 실패'; }
 }
 async function createCode(){
-  const code=$('c_code').value.trim();
-  const role=$('c_role').value;
   const label=$('c_label').value.trim();
-  if(!code) return toast('⚠️ 코드 입력');
+  const role=$('c_role').value;
+  const daysValid=parseInt($('c_days').value) || null;
+  if(!label) return toast('⚠️ 라벨 입력');
   try{
-    await callEdge('codes','POST',{ code, role, label });
-    $('c_code').value=''; toast('✅ 생성');
+    const j=await callEdge('create-code','POST',{ label, role, daysValid });
+    alert(`✅ 생성 완료!\n\n생성된 코드: ${j.code}\n\n이 코드를 회원에게 전달하세요. (1회만 표시됩니다)`);
+    $('c_label').value=''; 
     loadCodes();
   }catch(e){ toast('❌ 생성 실패'); }
 }
-async function disableCode(hash){ try{ await callEdge('codes/disable','POST',{ code_hash: hash }); toast('⛔ 비활성'); loadCodes(); }catch(e){ toast('❌ 실패'); } }
-async function enableCode(hash){ try{ await callEdge('codes/enable','POST',{ code_hash: hash }); toast('✅ 활성'); loadCodes(); }catch(e){ toast('❌ 실패'); } }
+async function toggleCode(codeId, isActive){ 
+  try{ 
+    await callEdge('toggle-code','PATCH',{ codeId, isActive }); 
+    toast(isActive?'✅ 활성':'⛔ 비활성'); 
+    loadCodes(); 
+  }catch(e){ toast('❌ 실패'); } 
+}
 
 /* ===== Members / Activity ===== */
 async function loadMembers(){
   try{
-    const j=await callEdge('members','GET');
-    const rows=(j.members||[]).map(m=>`<tr><td class="mono">${m.member_key}</td><td>${escapeHtml(m.nick)}</td><td class="mono">${m.updated_at}</td></tr>`).join('');
+    const j=await callEdge('user-states','GET');
+    const rows=(j.states||[]).map(m=>`<tr><td>${escapeHtml(m.label||'')}</td><td class="mono">${m.last_login||'-'}</td></tr>`).join('');
     $('membersBox').innerHTML = `
-      <div class="help" style="margin-bottom:8px">• user_state 기준(최근 업데이트 순)</div>
-      <table><thead><tr><th>member_key</th><th>nick</th><th>updated_at</th></tr></thead><tbody>${rows||`<tr><td colspan="3">없음</td></tr>`}</tbody></table>`;
+      <div class="help" style="margin-bottom:8px">• user_state 기준(최근 로그인 순)</div>
+      <table><thead><tr><th>label</th><th>last_login</th></tr></thead><tbody>${rows||`<tr><td colspan="2">없음</td></tr>`}</tbody></table>`;
   }catch(e){ $('membersBox').textContent='❌ 회원 불러오기 실패'; }
 }
 async function loadActivity(){
   try{
-    const j=await callEdge('activity?limit=80','GET');
-    const rows=(j.activity||[]).map(a=>`<tr><td class="mono">${a.created_at}</td><td>${escapeHtml(a.nick)}</td><td>${a.action}</td><td class="mono">${a.vid_id||''}</td></tr>`).join('');
+    const j=await callEdge('activity-logs','GET');
+    const rows=(j.logs||[]).map(a=>`<tr><td class="mono">${a.created_at}</td><td>${a.action}</td><td class="mono">${a.video_id||''}</td></tr>`).join('');
     $('membersBox').innerHTML = `
       <div class="help" style="margin-bottom:8px">• 최근 활동(activity_log)</div>
-      <table><thead><tr><th>time</th><th>nick</th><th>action</th><th>vid</th></tr></thead><tbody>${rows||`<tr><td colspan="4">없음</td></tr>`}</tbody></table>`;
+      <table><thead><tr><th>time</th><th>action</th><th>vid</th></tr></thead><tbody>${rows||`<tr><td colspan="3">없음</td></tr>`}</tbody></table>`;
   }catch(e){ $('membersBox').textContent='❌ 활동 불러오기 실패'; }
 }
 
